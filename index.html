@@ -1702,7 +1702,8 @@ OUTFIT.goggles.push({ id: 'none', name: '고글 벗기', colors: [] });
 OUTFIT.neck.push({ id: 'none', name: '넥워머 벗기', colors: [] });
 OUTFIT.board = [{ id: 'board', name: '스노보드', colors: [['#ff5a36', '#10263a'], ['#1f2227', '#ff5a36'], ['#d63a3a', '#f4f8fc'], ['#2f64c8', '#f4f8fc']] }];   // [판, 줄] 주황·검정·빨강·파랑
 const OUTFIT_KEY = 'snowfolio-outfit';
-const WEAR_DEF = { hat: ['helmet', 0], goggles: ['goggles', 0], neck: ['neck', 0], top: ['jacket', 0], bottom: ['regular', 0], bag: ['pack', 0], board: ['board', 0] };
+// 처음 들어온 방문자 기본 복장(2026-12-06 사용자 지정): 주황 비니, 흰·주황 고글, 회색 후드티, 검정 와이드핏, 주황 보드, 넥워머·배낭 없음
+const WEAR_DEF = { hat: ['beanie', 2], goggles: ['goggles', 2], neck: ['none', 0], top: ['hoodie', 0], bottom: ['wide', 2], bag: ['none', 0], board: ['board', 0] };
 const WEAR = JSON.parse(JSON.stringify(WEAR_DEF));                   // 지금 입은 것: 부위 → [id, 색 번호]
 try { const s = JSON.parse(localStorage.getItem(OUTFIT_KEY) || 'null'); if (s) Object.keys(WEAR).forEach(k => { if (s[k] && OUTFIT[k].some(o => o.id === s[k][0])) WEAR[k] = [s[k][0], s[k][1] | 0]; }); } catch (e) {}
 const outfitItem = slot => OUTFIT[slot].find(o => o.id === WEAR[slot][0]) || OUTFIT[slot][0];
