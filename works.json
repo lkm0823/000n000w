@@ -1,0 +1,11 @@
+[
+  {
+    "id": "test",
+    "title": "0To1",
+    "category": "인테리어",
+    "year": 2026,
+    "role": "공간 기획 · 설계 · 시각화",
+    "desc": "상세 뷰어 시험용 자리 표시 작업입니다. 실제 작업 이미지와 설명이 오면 이 자리를 바꿉니다. 작업의 배경, 공간 콘셉트, 주요 디자인 결정을 두세 문장으로 적는 칸입니다.",
+    "pages": ["works/test/01.svg", "works/test/02.svg", "works/test/03.svg", "works/test/04.svg", "works/test/05.svg", "works/test/06.svg", "works/test/07.svg", "works/test/08.svg"]
+  }
+]

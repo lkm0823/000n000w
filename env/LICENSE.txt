@@ -1,0 +1,1 @@
+forest.exr: Blender 5.0 기본 studiolights/world HDRI (CC0, Greg Zaal / Poly Haven, 원본 https://polyhaven.com/a/ninomaru_teien)

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200">
+  <rect width="1920" height="1200" fill="#edf1ee"/>
+  <g fill="none" stroke="#10263a" stroke-opacity=".35" stroke-width="3">
+    <rect x="540" y="300" width="440" height="560"/>
+    <rect x="1020" y="300" width="420" height="360"/>
+    <rect x="1020" y="680" width="420" height="180"/>
+    <line x1="540" y1="580" x2="980" y2="580"/>
+    <circle cx="760" cy="440" r="70"/>
+  </g>
+  <rect x="1060" y="700" width="120" height="120" fill="#ff5900" fill-opacity=".85"/>
+  <text x="120" y="200" font-family="Pretendard, 'Noto Sans KR', sans-serif" font-size="64" font-weight="900" fill="#ff5900" letter-spacing="-3">04</text>
+  <text x="120" y="1080" font-family="Pretendard, 'Noto Sans KR', sans-serif" font-size="44" font-weight="700" fill="#10263a">평면도</text>
+  <text x="1800" y="1080" text-anchor="end" font-family="Pretendard, 'Noto Sans KR', sans-serif" font-size="28" font-weight="600" fill="#4a6176">테스트 페이지 (자리 표시 이미지)</text>
+</svg>
