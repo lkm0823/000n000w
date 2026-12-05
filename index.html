@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   /* Layout: 전체 화면 3D 캔버스 위에 비네트와 HUD를 얹는다. 좌상단 진행바, 좌하단 속도계, 우하단 조작키, 우상단 튜닝, 중앙 시작 카드.
      Look: 3D 월드가 밝은 설원이므로 UI는 한 가지 밝은 톤으로 고정한다(다크 전환 없음). 포인트색은 보더 재킷, 출발 아치와 같은 주황. */
@@ -15,7 +16,12 @@
     --ink: #10263a;
     --ink-soft: #4a6176;
     --snow: #f6faff;
-    --accent: #ff5a36;
+    --accent: #ff5900;                       /* Figma 시작 화면 색 */
+    --font-ui: 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif;
+    /* 화면 가장자리 배치(Figma 1920×1080 기준: 여백 38, 버튼 54, 미니맵 312). 작은 화면에서는 줄어든다 */
+    --m: clamp(20px, 1.98vw, 38px);
+    --btn: clamp(44px, 2.81vw, 54px);
+    --map: clamp(210px, 16.25vw, 312px);
     --glass: rgba(246, 250, 255, 0.8);
     --line: rgba(16, 38, 58, 0.16);
     --font-display: 'Barlow Condensed', 'Noto Sans KR', sans-serif;
@@ -36,7 +42,7 @@
   .progress .bar { position: relative; height: 4px; margin-top: 7px; background: rgba(16,38,58,.2); border-radius: 2px; }
   .progress .bar i { position: absolute; top: 50%; left: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--accent); border: 2px solid var(--snow); border-radius: 50%; box-shadow: 0 1px 4px rgba(16,38,58,.35); }
 
-  .speedo { left: 16px; bottom: 16px; color: var(--snow); text-shadow: 0 2px 10px rgba(16,38,58,.45), 0 1px 2px rgba(16,38,58,.5); }
+  .speedo { left: var(--m); bottom: var(--m); color: var(--snow); text-shadow: 0 2px 10px rgba(16,38,58,.45), 0 1px 2px rgba(16,38,58,.5); }
   .speedo .num { font: 700 clamp(64px, 11vw, 112px)/0.86 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
   .speedo .unit { font: 600 14px/1 var(--font-display); letter-spacing: .2em; text-transform: uppercase; margin-top: 4px; }
   .speedo .sub { display: flex; gap: 14px; margin-top: 8px; font: 500 12px/1.2 var(--font-body); font-variant-numeric: tabular-nums; opacity: .92; }
@@ -44,25 +50,43 @@
   .toast { top: 62px; left: 50%; transform: translate(-50%, -6px); max-width: calc(100% - 32px); padding: 8px 16px; background: var(--ink); color: var(--snow); font: 500 14px/1.4 var(--font-body); border-radius: 999px; opacity: 0; transition: opacity .2s, transform .2s; white-space: nowrap; }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-  .hints { right: 16px; bottom: 16px; display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center; padding: 10px 14px; background: var(--glass); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12px; color: var(--ink); }
+  .hints { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: center; margin: 0 0 16px; font-size: 12px; color: var(--ink); }
   .hints .k { display: flex; gap: 3px; justify-content: flex-end; }
   kbd { font: 600 12px/1 var(--font-display); letter-spacing: .04em; padding: 3px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--snow); color: var(--ink); }
 
-  .minimap { top: 16px; right: 16px; width: 200px; height: 200px; border-radius: 12px; overflow: hidden; background: #e9eff6; border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(16,38,58,.18); }
-  .minimap { pointer-events: auto; cursor: pointer; transition: width .22s ease, height .22s ease; }
-  .minimap.big { width: min(calc((100vh - 32px) * 0.57), calc(100vw - 32px)); height: calc(100vh - 32px); border-radius: 14px; box-shadow: 0 18px 50px rgba(16,38,58,.28); }
-  .minimap.big ~ .tune-btn, .minimap.big ~ .tune { visibility: hidden; }
-  .minimap .cap { position: absolute; left: 10px; top: 10px; z-index: 1; display: none; align-items: center; gap: 6px; padding: 6px 10px; font: 600 12px/1 var(--font-body); color: var(--ink); background: var(--glass); border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  /* 미니맵: 왼쪽 위 Figma 큰 네모 자리. 지도 버튼·M·클릭으로 화면 가득 펼친다 */
+  .minimap { top: var(--m); left: var(--m); width: var(--map); height: var(--map); overflow: hidden; background: #e9eff6; border: 1px solid var(--accent); z-index: 3; }
+  .minimap { pointer-events: auto; cursor: pointer; transition: width .25s ease, height .25s ease; }
+  .minimap.big { width: calc(100vw - var(--m) * 2); height: calc(100vh - var(--m) * 2); box-shadow: 0 18px 50px rgba(16,38,58,.28); }
+  .minimap .cap { position: absolute; left: 12px; top: 12px; z-index: 1; display: none; align-items: center; gap: 6px; padding: 7px 11px; font: 700 12px/1 var(--font-ui); color: var(--accent); background: rgba(255,255,255,.9); border: 1px solid var(--accent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .minimap.big .cap { display: flex; }
   .minimap .key { position: absolute; right: 8px; bottom: 8px; z-index: 1; }
   .minimap.big .key { display: none; }
   .minimap canvas { display: block; width: 100%; height: 100%; }
   .minimap::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 16px 4px rgba(236,242,248,.9); }   /* 가장자리를 눈안개처럼 */
-  .tune-btn { top: 228px; right: 16px; pointer-events: auto; font: 600 12px/1 var(--font-body); padding: 9px 12px; color: var(--ink); background: var(--glass); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  .tune-btn:hover { background: var(--snow); }
-  .tune { top: 268px; right: 16px; width: min(300px, calc(100% - 32px)); max-height: calc(100% - 290px); overflow: auto; pointer-events: auto; padding: 14px; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .tune h2 { margin: 0 0 2px; font: 700 20px/1.1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+  /* 동그라미 아이콘 버튼(Figma: 주황 1px 테두리 원). 오른쪽 위 = 지도·메뉴, 오른쪽 아래 = 조작키·조작감 */
+  .ico { width: var(--btn); height: var(--btn); padding: 0; display: grid; place-items: center; color: var(--accent); background: rgba(255,255,255,.72); border: 1px solid var(--accent); border-radius: 50%; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer; pointer-events: auto; transition: background .15s, color .15s; }
+  .ico svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ico:hover, .ico[aria-expanded="true"] { background: var(--accent); color: #fff; }
+  .corner { top: var(--m); right: var(--m); display: flex; gap: clamp(12px, 1.05vw, 20px); z-index: 6; }
+  .ico.br { right: var(--m); bottom: var(--m); z-index: 4; }
+  .ico .i-x { display: none; }
+  .ico[aria-expanded="true"] .i-x { display: inline; }
+  .ico[aria-expanded="true"] .i-bars { display: none; }
+  .menu-open #mapBtn { visibility: hidden; }
+
+  /* 조작키·조작감 패널: 오른쪽 아래 버튼 위로 열린다 */
+  .tune { right: var(--m); bottom: calc(var(--m) + var(--btn) + 12px); z-index: 4; width: min(320px, calc(100% - 32px)); max-height: calc(100% - var(--m) * 2 - var(--btn) * 2 - 36px); overflow: auto; pointer-events: auto; padding: 16px; background: rgba(255,255,255,.94); border: 1px solid var(--accent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .tune h2 { margin: 0 0 8px; font: 800 13px/1.1 var(--font-ui); letter-spacing: .04em; color: var(--accent); }
   .tune p { margin: 0 0 10px; font-size: 12px; color: var(--ink-soft); }
+  .tune hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+  .tune .course { display: flex; gap: 8px; }
+
+  /* 메뉴: 오른쪽에서 열리는 창. 항목은 나중에 #menuList에 넣는다 */
+  .menu { top: 0; right: 0; bottom: 0; z-index: 5; width: min(400px, 100%); padding: calc(var(--m) + var(--btn) + 28px) var(--m) var(--m); box-sizing: border-box; background: rgba(255,255,255,.96); border-left: 1px solid var(--accent); pointer-events: auto; transform: translateX(100%); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
+  .menu.open { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  .menu h2 { position: absolute; top: var(--m); left: var(--m); margin: 0; height: var(--btn); display: flex; align-items: center; font: 900 clamp(22px, 1.5vw, 28px)/1 var(--font-ui); letter-spacing: -.05em; color: var(--accent); }
+  .menu nav { display: flex; flex-direction: column; }
   .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 10px; }
   .row label { font-size: 12px; font-weight: 500; }
   .row output { font: 600 13px/1 var(--font-display); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
@@ -73,31 +97,57 @@
   button.plain:hover { background: #fff; }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .start { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px 24px 20px; background: rgba(246,250,255,.9); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); pointer-events: auto; box-shadow: 0 18px 50px rgba(16,38,58,.22); }
-  .start h1 { margin: 0; font: 700 clamp(44px, 9vw, 64px)/0.9 var(--font-display); letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; }
-  .start .tag { margin: 8px 0 0; font: 600 12px/1.2 var(--font-display); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
-  .start p.lead { margin: 12px 0 14px; color: var(--ink-soft); max-width: 62ch; }
-  .start dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0 0 18px; align-items: center; font-size: 13px; }
-  .start dt { display: flex; gap: 3px; flex-wrap: wrap; }
-  .start dd { margin: 0; }
-  .go { width: 100%; padding: 13px 16px; font: 700 18px/1 var(--font-display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: var(--accent); border: 0; border-radius: 10px; cursor: pointer; }
-  .go:hover { filter: brightness(1.06); }
-  .start .course { display: flex; gap: 8px; margin-top: 8px; }
-  .start .foot { margin: 10px 0 0; font-size: 11px; color: var(--ink-soft); text-align: center; }
+  /* 시작 화면(Figma): 화면 전체가 눌리는 자리, 가운데 좌표 제목 + PORTFOLIO / 이름 + CLICK TO START. 뒤에는 움직이는 실제 월드 */
+  .start { inset: 0; display: grid; place-items: center; pointer-events: auto; cursor: pointer; color: var(--accent); font-family: var(--font-ui); transition: background .3s; }
+  .start.paused { background: rgba(246,250,255,.28); }
+  .start .in { display: flex; flex-direction: column; align-items: center; padding: 70px 120px; background: radial-gradient(closest-side, rgba(255,255,255,.72), rgba(255,255,255,.45) 55%, rgba(255,255,255,0)); }   /* 숲·건물 위에서도 글자가 읽히게 뒤를 옅게 밝힌다 */
+  .start .title { display: flex; align-items: center; gap: clamp(10px, .9vw, 17px); }
+  .start h1 { margin: 0; font-size: clamp(44px, 3.333vw, 64px); font-weight: 900; line-height: 1.15; letter-spacing: -.05em; white-space: nowrap; }
+  .start .who { margin: 0; display: flex; flex-direction: column; font-weight: 700; line-height: 1; letter-spacing: -.05em; }
+  .start .who span:first-child { font-size: clamp(18px, 1.354vw, 26px); }
+  .start .who span:last-child { font-size: clamp(17px, 1.25vw, 24px); }
+  .start .cta { margin: clamp(12px, 1vw, 18px) 0 0; font-size: clamp(17px, 1.25vw, 24px); font-weight: 700; line-height: 1; letter-spacing: -.05em; animation: cta 2.2s ease-in-out infinite; }
+  @keyframes cta { 50% { opacity: .45; } }
+  .start:focus-visible { outline: none; }
+  .start:focus-visible .cta { text-decoration: underline; text-underline-offset: 6px; }
+  /* 처음 시작할 때 한 번만 뜨는 조작키 창(내용은 톱니 패널의 .hints를 복사) */
+  .keys { top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 4; width: min(680px, calc(100% - 32px)); box-sizing: border-box; padding: 24px 28px 22px; background: rgba(255,255,255,.95); border: 1px solid var(--accent); pointer-events: auto; font-family: var(--font-ui); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 18px 50px rgba(16,38,58,.16); }
+  .keys h2 { margin: 0 0 14px; font-size: 28px; font-weight: 900; line-height: 1; letter-spacing: -.05em; color: var(--accent); }
+  /* 스크롤 없이 한 화면에: 키 설명을 두 줄(4칸 격자)로, 마지막 '파크' 설명은 오른쪽 끝까지 */
+  .keys .hints { grid-template-columns: auto 1fr auto 1fr; font-size: 13px; line-height: 1.35; gap: 8px 12px; margin-bottom: 12px; }
+  .keys .hints > span:last-child { grid-column: 2 / -1; }
+  .keys .note { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 0 16px; font-size: 12px; color: var(--ink-soft); }
+  .keys .note svg { width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; }
+  .keys .go { width: 100%; height: 50px; font: 800 17px/1 var(--font-ui); letter-spacing: -.02em; color: #fff; background: var(--accent); border: 0; cursor: pointer; }
+  .keys .go:hover { filter: brightness(1.07); }
+  .introfade { position: fixed; inset: 0; pointer-events: none; background: #f6faff; opacity: 0; }   /* 시작 화면 장면 바꿈 */
 
-  @media (max-width: 720px) {
-    .hints { display: none; }
-    .speedo .sub { flex-wrap: wrap; }
-  }
-  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  @media (max-width: 720px) { .speedo .sub { flex-wrap: wrap; } }
+  @media (prefers-reduced-motion: reduce) { .toast, .menu, .menu.open { transition: none; } .start .cta { animation: none; } }
 </style>
 
 <canvas id="c" aria-label="스노우보드 월드"></canvas>
 <div class="vignette"></div>
 <div class="fade" id="fade"></div>
+<div class="introfade" id="introFade"></div>
 
 <div class="hud">
-  <div class="progress" aria-label="하산 진행도">
+  <div class="start" id="start" role="button" tabindex="0" aria-label="클릭해서 시작">
+    <div class="in">
+      <div class="title">
+        <h1>0°0’0”N 0°0’0”W</h1>
+        <p class="who"><span>PORTFOLIO</span><span>LEE KYUNG MIN</span></p>
+      </div>
+      <p class="cta" id="cta">CLICK TO START</p>
+    </div>
+  </div>
+  <div class="keys" id="keys" role="dialog" aria-modal="true" aria-labelledby="keysT" hidden>
+    <h2 id="keysT">조작키</h2>
+    <div id="keysList"></div>
+    <p class="note">나중에 다시 보려면 오른쪽 아래 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg> 버튼을 누르세요.</p>
+    <button class="go" id="keysGo">시작하기</button>
+  </div>
+  <div class="progress" aria-label="하산 진행도" hidden>
     <div class="labels"><span>정상</span><span>베이스캠프</span></div>
     <div class="bar"><i id="mark"></i></div>
   </div>
@@ -107,43 +157,45 @@
     <div class="unit">km/h</div>
     <div class="sub"><span id="drop">낙차 0 m</span><span id="dist">이동 0 m</span></div>
   </div>
-  <div class="hints">
-    <span class="k"><kbd>W</kbd></span><span>밀기</span>
-    <span class="k"><kbd>A</kbd><kbd>D</kbd></span><span>회전</span>
-    <span class="k"><kbd>S</kbd></span><span>브레이크</span>
-    <span class="k"><kbd>Space</kbd></span><span>점프</span>
-    <span class="k"><kbd>Shift</kbd></span><span>부스트</span>
-    <span class="k"><kbd>R</kbd></span><span>처음으로</span>
-    <span class="k"><kbd>Enter</kbd></span><span>리프트 타기</span>
-    <span class="k"><kbd>M</kbd></span><span>지도 펼치기</span>
-  </div>
   <div class="minimap" aria-label="미니맵 (M 또는 클릭으로 펼치기)" aria-expanded="false"><canvas id="minimap"></canvas><span class="cap">지도 · <kbd>M</kbd> 닫기</span><kbd class="key">M</kbd></div>
-  <button class="tune-btn" id="tuneBtn" aria-expanded="false" aria-controls="tune">조작감 튜닝</button>
+
+  <aside class="menu" id="menu" aria-label="메뉴" aria-hidden="true">
+    <h2>MENU</h2>
+    <nav id="menuList"><!-- 메뉴 항목은 나중에 여기에 넣는다 --></nav>
+  </aside>
+  <div class="corner">
+    <button class="ico" id="mapBtn" aria-label="지도 전체화면 (M)" title="지도 전체화면 (M)" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg>
+    </button>
+    <button class="ico" id="menuBtn" aria-label="메뉴" title="메뉴" aria-expanded="false" aria-controls="menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-bars" d="M5 7.5h14M5 12h14M5 16.5h14"/><path class="i-x" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+    </button>
+  </div>
+  <button class="ico br" id="tuneBtn" aria-label="조작키 · 조작감 설정" title="조작키 · 조작감 설정" aria-expanded="false" aria-controls="tune">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
   <div class="tune" id="tune" hidden>
+    <h2>조작키</h2>
+    <div class="hints">
+      <span class="k"><kbd>W</kbd></span><span>밀기. 완만한 출발 구간에서는 먼저 밀어 주세요</span>
+      <span class="k"><kbd>A</kbd><kbd>D</kbd></span><span>회전. 공중에서는 스핀</span>
+      <span class="k"><kbd>S</kbd></span><span>브레이크</span>
+      <span class="k"><kbd>Space</kbd></span><span>점프. 눈 언덕 끝에서 누르면 높이 뜹니다</span>
+      <span class="k"><kbd>Shift</kbd></span><span>부스트</span>
+      <span class="k"><kbd>R</kbd></span><span>지금 코스의 출발점으로</span>
+      <span class="k"><kbd>Enter</kbd></span><span>리프트 타기(정류장 앞에서)</span>
+      <span class="k"><kbd>M</kbd></span><span>지도 펼치기·닫기</span>
+      <span class="k"><kbd>Esc</kbd></span><span>일시정지</span>
+      <span class="k">드래그</span><span>카메라 돌리기</span>
+      <span class="k">파크</span><span>낮은 램프로 레일·박스에 올라타면 그라인드, <kbd>Space</kbd>로 뛰어내리기</span>
+    </div>
+    <div class="course"><button class="plain" id="goMain">메인 슬로프에서 출발</button><button class="plain" id="goPark">스노우 파크에서 출발</button></div>
+    <hr>
     <h2>조작감 튜닝</h2>
     <p>슬라이더를 움직이며 타 보세요. 마음에 드는 값은 복사해서 알려 주시면 기본값으로 반영합니다.</p>
     <div id="rows"></div>
     <div class="btns"><button class="plain" id="tReset">기본값</button><button class="plain" id="tCopy">값 복사</button></div>
     <textarea id="tOut" readonly hidden rows="3" style="width:100%;margin-top:8px;font:12px/1.4 monospace"></textarea>
-  </div>
-  <div class="start" id="start">
-    <h1>Snow Folio</h1>
-    <p class="tag">월드 프로토타입 v0.3</p>
-    <p class="lead">설원 지형과 보더 이동을 먼저 확인하는 버전입니다. 리프트 오른쪽에 두 번째 슬로프인 스노우 파크(테이블탑·레일·박스·하프파이프)가 생겼어요.</p>
-    <dl>
-      <dt><kbd>W</kbd></dt><dd>밀기. 완만한 출발 구간에서는 먼저 밀어 주세요</dd>
-      <dt><kbd>A</kbd><kbd>D</kbd></dt><dd>회전. 공중에서는 스핀</dd>
-      <dt><kbd>S</kbd></dt><dd>브레이크</dd>
-      <dt><kbd>Space</kbd></dt><dd>점프. 코스의 눈 언덕 끝에서 누르면 높이 뜹니다</dd>
-      <dt><kbd>Shift</kbd></dt><dd>부스트</dd>
-      <dt><kbd>R</kbd></dt><dd>지금 코스의 출발점으로</dd>
-      <dt><kbd>M</kbd></dt><dd>지도 펼치기·닫기(미니맵 클릭도 됨)</dd>
-      <dt>드래그</dt><dd>카메라 돌리기. 놓으면 제자리로 돌아옵니다</dd>
-      <dt>파크</dt><dd>레일·박스 앞 낮은 램프로 올라타면 그라인드, 위에서 <kbd>Space</kbd>로 뛰어내리기</dd>
-    </dl>
-    <button class="go" id="go">출발하기</button>
-    <div class="course"><button class="plain" id="goMain">메인 슬로프에서 출발</button><button class="plain" id="goPark">스노우 파크에서 출발</button></div>
-    <p class="foot">PC 키보드 전용 · Esc로 일시정지</p>
   </div>
 </div>
 
@@ -1988,21 +2040,57 @@ function updateHud(dt) {
 }
 
 /* ───────── 입력 / 시작 / 일시정지 ───────── */
-const startEl = $('start'), goBtn = $('go');
+// 시작 화면(#start)은 화면 전체가 눌리는 자리다. 처음엔 CLICK TO START, 일시정지 뒤엔 CLICK TO CONTINUE.
+const startEl = $('start'), ctaEl = $('cta'), menuEl = $('menu'), menuBtn = $('menuBtn'), mapBtn = $('mapBtn'), tunePanel = $('tune'), tuneBtn = $('tuneBtn');
 const HANDLED = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight']);
 function setRunning(v) {
   running = v; startEl.hidden = v;
-  if (v && !started) { started = true; toast('W로 먼저 밀어서 출발하세요', 3200); }
-  if (!v) { goBtn.textContent = '계속하기'; Object.keys(keys).forEach(k => keys[k] = false); }
+  if (v) {
+    setPanel(false); setMenu(false); leaveIntro(); keysSeen = true; keysEl.hidden = true;
+    if (!started) { started = true; toast('W로 먼저 밀어서 출발하세요', 3200); }
+  } else {
+    ctaEl.textContent = 'CLICK TO CONTINUE'; startEl.classList.add('paused'); startEl.setAttribute('aria-label', '클릭해서 계속하기');
+    Object.keys(keys).forEach(k => keys[k] = false);
+  }
 }
-goBtn.addEventListener('click', () => { setRunning(true); canvas.focus && canvas.focus(); });
+// 오른쪽 아래: 조작키·조작감 패널(열면 일시정지)
+function setPanel(open) {
+  tunePanel.hidden = !open; tuneBtn.setAttribute('aria-expanded', String(open));
+  if (open) { setMenu(false); if (!keysEl.hidden) hideKeys(false); if (running) setRunning(false); }
+}
+// 오른쪽 위 메뉴: 오른쪽에서 창이 열린다(열면 일시정지). 항목은 나중에 #menuList에 넣는다.
+function setMenu(open) {
+  menuEl.classList.toggle('open', open); menuEl.setAttribute('aria-hidden', String(!open));
+  menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴');
+  document.body.classList.toggle('menu-open', open);
+  if (open) { if (MM.big) toggleMap(false); if (!keysEl.hidden) hideKeys(false); setPanel(false); if (running) setRunning(false); }
+}
+// 처음 시작할 때만: 화면을 누르면 조작키 창이 먼저 뜨고, '시작하기'(Enter·Space)로 출발한다. 그 뒤로는 톱니 버튼에서 본다.
+const keysEl = $('keys'), keysGo = $('keysGo');
+let keysSeen = false;
+$('keysList').appendChild(document.querySelector('#tune .hints').cloneNode(true));
+keysEl.querySelector('.note svg').replaceWith(tuneBtn.querySelector('svg').cloneNode(true));   // 안내 문구 속 아이콘 = 실제 톱니 버튼 모양
+function showKeys() { startEl.hidden = true; keysEl.hidden = false; keysGo.focus(); }
+function hideKeys(go) { keysEl.hidden = true; if (go) setRunning(true); else { startEl.hidden = false; startEl.focus(); } }
+function startOrKeys() { if (keysSeen) setRunning(true); else showKeys(); }
+startEl.addEventListener('click', startOrKeys);
+keysGo.addEventListener('click', () => hideKeys(true));
+tuneBtn.addEventListener('click', () => setPanel(tunePanel.hidden));
+menuBtn.addEventListener('click', () => setMenu(!menuEl.classList.contains('open')));
+mapBtn.addEventListener('click', () => toggleMap());
 [['goMain', 'main'], ['goPark', 'park']].forEach(([id, c]) => $(id).addEventListener('click', () => { respawn(c); setRunning(true); toast(COURSE_NAME[c] + '에서 출발해요. W로 밀어 주세요', 3000); }));
 window.addEventListener('keydown', e => {
   if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-  if (e.code === 'Escape') { if (running) setRunning(false); return; }
-  if (!running) { if ((e.code === 'Enter' || e.code === 'Space') && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); setRunning(true); } return; }
-  if (HANDLED.has(e.code)) e.preventDefault();
+  if (e.code === 'Escape') {                                        // 열린 것부터 닫고, 없으면 일시정지
+    if (!keysEl.hidden) hideKeys(false); else if (menuEl.classList.contains('open')) setMenu(false); else if (MM.big) toggleMap(false); else if (!tunePanel.hidden) setPanel(false); else if (running) setRunning(false);
+    return;
+  }
   if (e.code === 'KeyM') { if (!e.repeat) toggleMap(); return; }
+  if (!running) {
+    if ((e.code === 'Enter' || e.code === 'Space') && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); if (!keysEl.hidden) hideKeys(true); else startOrKeys(); }
+    return;
+  }
+  if (HANDLED.has(e.code)) e.preventDefault();
   if (e.code === 'KeyR') { respawn(); toast(COURSE_NAME[course] + ' 출발점으로 돌아왔어요'); return; }
   if (e.code === 'Enter') { e.preventDefault(); const nb = !RIDE.ph && nearBoard(); if (nb) startRide(nb); return; }
   if (RIDE.ph) { if (e.code === 'Space' && !e.repeat && RIDE.ph === 'aerial') rideGo('out'); keys[e.code] = true; return; }   // 조감도 중 Space: 바로 암전
@@ -2014,7 +2102,7 @@ window.addEventListener('blur', () => { Object.keys(keys).forEach(k => keys[k] =
 document.addEventListener('visibilitychange', () => { if (document.hidden && running) setRunning(false); });
 
 {
-  const rows = $('rows'), btn = $('tuneBtn'), panel = $('tune'), out = $('tOut'), inputs = {};
+  const rows = $('rows'), out = $('tOut'), inputs = {};
   const fmt = (k, v) => k === 'drag' ? (v * 1000).toFixed(0) : (+v).toFixed(k === 'turn' ? 2 : 1);
   const save = () => { try { localStorage.setItem('snowfolio-tune', JSON.stringify(tune)); } catch (e) {} };
   TUNE_UI.forEach(u => {
@@ -2026,7 +2114,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && run
     inp.addEventListener('input', () => { tune[u.k] = parseFloat(inp.value); o.textContent = fmt(u.k, tune[u.k]); save(); });
     inp.addEventListener('keydown', e => e.stopPropagation());
   });
-  btn.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open && running) setRunning(false); });
   $('tReset').addEventListener('click', () => { Object.assign(tune, TUNE_DEF); TUNE_UI.forEach(u => { inputs[u.k][0].value = tune[u.k]; inputs[u.k][1].textContent = fmt(u.k, tune[u.k]); }); save(); });
   $('tCopy').addEventListener('click', () => {
     const txt = JSON.stringify(tune); out.value = txt;
@@ -2362,7 +2449,8 @@ function drawMinimap() {
   const l = Math.hypot(mmDir.x, mmDir.z); if (l > 0.15) { MM.fx = mmDir.x / l; MM.fz = mmDir.z / l; }   // 거의 수직으로 내려다볼 때는 이전 방향 유지
   // 작은 지도: 카메라가 보는 방향이 위, 내 위치 중심. 펼친 지도(M): 정상(−z)이 위로 고정, 지형 전체가 들어오게.
   let fx, fz, s, ccx, ccy, cX, cZ;
-  if (big) { fx = 0; fz = -1; s = Math.min(w / MM.BIG_W, h / MM.BIG_H); ccx = w / 2; ccy = h / 2; cX = (MM.TX0 + MM.TX1) / 2; cZ = (MM.TZ0 + MM.TZ1) / 2; }
+  if (big && w > h) { fx = 1; fz = 0; s = Math.min(w / MM.BIG_H, h / MM.BIG_W); ccx = w / 2; ccy = h / 2; cX = (MM.TX0 + MM.TX1) / 2; cZ = (MM.TZ0 + MM.TZ1) / 2; }   // 가로 화면: 눕혀서 꽉 채운다(정상 왼쪽, 베이스캠프 오른쪽, 파크 위)
+  else if (big) { fx = 0; fz = -1; s = Math.min(w / MM.BIG_W, h / MM.BIG_H); ccx = w / 2; ccy = h / 2; cX = (MM.TX0 + MM.TX1) / 2; cZ = (MM.TZ0 + MM.TZ1) / 2; }
   else { fx = MM.fx; fz = MM.fz; s = MM.SCALE * dpr; ccx = w / 2; ccy = h * 0.6; cX = P.pos.x; cZ = P.pos.z; }   // 내 위치는 가운데보다 조금 아래(앞쪽이 더 보이게)
   const rx = -fz, rz = fx, k = s / MM.PPM;                               // 화면 위·오른쪽 방향(월드)
   const ox = MM.X0 - cX, oz = MM.Z0 - cZ;
@@ -2373,12 +2461,14 @@ function drawMinimap() {
   // 펼친 지도: 주요 지점 이름
   if (big) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const hor = w > h;                                               // 눕힌 지도에서는 hz·hside로 이름 자리를 바꾼다
     MM_PLACES.forEach(p => {
-      const x = toX(p.x, p.z), y = toY(p.x, p.z);
+      const pz = hor && p.hz !== undefined ? p.hz : p.z, side = hor && p.hside ? p.hside : p.side;
+      const x = toX(p.x, pz), y = toY(p.x, pz);
       if (p.dot) { g.beginPath(); g.arc(x, y, 4 * dpr, 0, Math.PI * 2); g.fillStyle = '#10263a'; g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.fill(); }
       // 이름 자리: 점 위(기본) · 오른쪽(r) · 아래(b)
-      const tx = p.side === 'r' ? x + 9 * dpr : x, ty = !p.dot || p.side === 'r' ? y : p.side === 'b' ? y + 15 * dpr : y - 14 * dpr;
-      g.textAlign = p.side === 'r' ? 'left' : 'center';
+      const tx = side === 'r' ? x + 9 * dpr : x, ty = !p.dot || side === 'r' ? y : side === 'b' ? y + 15 * dpr : y - 14 * dpr;
+      g.textAlign = side === 'r' ? 'left' : 'center';
       g.font = (p.main ? 700 : 600) + ' ' + (p.main ? 15 : 12) * dpr + "px 'Noto Sans KR', sans-serif";
       g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 4 * dpr; g.strokeText(p.t, tx, ty);
       g.fillStyle = p.c || '#10263a'; g.fillText(p.t, tx, ty);
@@ -2406,17 +2496,76 @@ const MM_PLACES = [
   { t: '파크 출발', x: PX, z: PZ_START + 14 },
   { t: '리프트 상부', x: RIDES[1].C.x, z: RIDES[1].C.z, dot: true, side: 'r' },
   { t: '리프트 하부', x: RIDES[0].C.x, z: RIDES[0].C.z, dot: true, side: 'r' },
-  { t: '베이스캠프', x: 40, z: 404, main: true },
-  { t: '로지', x: BASE.lodge.x, z: BASE.lodge.z, dot: true, side: 'b' },
-  { t: '렌털숍', x: BASE.rental.x, z: BASE.rental.z, dot: true, side: 'b' },
-  { t: '광고판', x: BASE.board.x, z: BASE.board.z, dot: true, side: 'b' },
+  { t: '베이스캠프', x: 40, z: 404, main: true, hz: 482 },
+  { t: '로지', x: BASE.lodge.x, z: BASE.lodge.z, dot: true, side: 'b', hside: 'r' },
+  { t: '렌털숍', x: BASE.rental.x, z: BASE.rental.z, dot: true, side: 'b', hside: 'r' },
+  { t: '광고판', x: BASE.board.x, z: BASE.board.z, dot: true, side: 'b', hside: 'r' },
 ];
 const mmBox = mmCv.parentElement;
 function toggleMap(v) {
   MM.big = v === undefined ? !MM.big : v;
   mmBox.classList.toggle('big', MM.big); mmBox.setAttribute('aria-expanded', String(MM.big));
+  mapBtn.setAttribute('aria-expanded', String(MM.big)); mapBtn.setAttribute('aria-label', MM.big ? '지도 닫기 (M)' : '지도 전체화면 (M)');
+  if (MM.big) setMenu(false);
 }
 mmBox.addEventListener('click', () => toggleMap());
+
+/* ───────── 시작 화면 카메라 ─────────
+   처음 들어오면 보더 뒤 대신 정해 둔 장면을 천천히 돈다(정상의 보더 → 스노우 파크 → 리프트 → 베이스캠프 → 반복).
+   장면은 하얗게 바래며 바뀐다. 시작하면: 보더 장면이면 지금 자리에서 추적 카메라로 부드럽게 옮기고, 아니면 하얗게 바랬다가 보더 뒤에서 시작한다.
+   장면 좌표의 y는 그 자리 지면 위 높이다. */
+const INTRO = { on: true, t: 0, i: 0, fv: 0, leaving: false, blend: 0, pos: v3(0, 0, 0), look: v3(0, 0, 0), fromPos: v3(0, 0, 0), fromLook: v3(0, 0, 0) };
+const introFadeEl = $('introFade'), iTmp = v3(0, 0, 0);
+const gnd = (x, y, z, out) => out.set(x, H(x, z) + y, z);
+const liftAt01 = f => { const a = RIDES[0].C, b = RIDES[1].C; return [lerp(a.x, b.x, f), lerp(a.z, b.z, f)]; };   // 하부(0) → 상부(1) 정류장 사이
+const SHOTS = [
+  { d: 12, rider: true, at(u, p, l) {                                // 정상 출발점의 보더: 앞옆에서 뒤로 천천히 돈다(마지막은 추적 카메라 자리 가까이)
+    const a = lerp(Math.PI * 0.3, Math.PI * 0.82, u), r = lerp(7.5, 9, u), x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
+    p.set(x, Math.max(P.pos.y, H(x, z)) + lerp(2.2, 3.4, u), z); l.set(P.pos.x, P.pos.y + 1.1, P.pos.z);
+  } },
+  { d: 10, at(u, p, l) {                                             // 스노우 파크: 옆 높은 곳에서 내려가며 테이블탑·레일을 본다
+    gnd(PX - 36, 17, lerp(-150, -95, u), p); gnd(PX, 2, lerp(-108, -52, u), l);
+  } },
+  { d: 10, at(u, p, l) {                                             // 리프트: 케이블 옆에서 위쪽으로 따라 오른다
+    const [ax, az] = liftAt01(lerp(0.2, 0.3, u)), [bx, bz] = liftAt01(lerp(0.34, 0.44, u));
+    gnd(ax + 24, 13, az, p); gnd(bx, 9, bz, l);
+  } },
+  { d: 11, at(u, p, l) {                                             // 베이스캠프: 광장 앞을 가로지르며 로지·렌털숍을 본다
+    gnd(lerp(-48, -4, u), 8, lerp(380, 384, u), p); gnd(lerp(-4, 50, u), 4, lerp(412, 414, u), l);   // 하부 정류장(18, 370)보다 앞(+z)이라 지붕이 가리지 않는다
+  } },
+];
+function introCamera(dt) {
+  dt = Math.max(0, dt); if (!RM) INTRO.t += dt;
+  let s = SHOTS[INTRO.i];
+  if (INTRO.t > s.d) { INTRO.t -= s.d; INTRO.i = (INTRO.i + 1) % SHOTS.length; s = SHOTS[INTRO.i]; }
+  const u = RM ? 0.5 : INTRO.t / s.d, FADE = 0.9;
+  s.at(u, INTRO.pos, INTRO.look);
+  const gh = H(INTRO.pos.x, INTRO.pos.z) + 1.5; if (INTRO.pos.y < gh) INTRO.pos.y = gh;
+  camera.position.copy(INTRO.pos); camera.lookAt(INTRO.look);
+  if (Math.abs(camera.fov - 52) > 0.01) { camera.fov = 52; camera.updateProjectionMatrix(); }
+  // 장면 처음·끝에서 하얗게 바랜다. 떠나는 중이면 끝까지 바랜 뒤 보더 뒤로 넘긴다.
+  let f = RM ? 0 : 1 - Math.min(1, INTRO.t / FADE, (s.d - INTRO.t) / FADE);
+  if (INTRO.leaving) { INTRO.fv = Math.min(1, Math.max(INTRO.fv, f) + dt / 0.35); if (INTRO.fv >= 1) { INTRO.on = false; INTRO.leaving = false; snapCam = true; } }
+  else INTRO.fv = clamp(f, 0, 1);
+  introFadeEl.style.opacity = INTRO.fv;
+}
+// 시작 화면을 떠난다(setRunning(true)에서 부름)
+function leaveIntro() {
+  if (!INTRO.on || INTRO.leaving) return;
+  const near = SHOTS[INTRO.i].rider && camera.position.distanceTo(P.pos) < 40 && INTRO.fv < 0.3;
+  if (near) { INTRO.fromPos.copy(camera.position); INTRO.fromLook.copy(INTRO.look); INTRO.blend = 1; INTRO.on = false; snapCam = true; INTRO.fv = 0; introFadeEl.style.opacity = 0; }
+  else INTRO.leaving = true;
+}
+// 시작 화면 뒤: 보더 장면에서 추적 카메라로 넘어가는 1.4초, 하얗게 바랜 화면이 걷히는 0.6초
+function introAfter(dt) {
+  if (dt <= 0) return;
+  if (INTRO.blend > 0) {
+    INTRO.blend = Math.max(0, INTRO.blend - dt / 1.4);
+    const k = ss(0, 1, INTRO.blend);
+    camera.position.lerp(INTRO.fromPos, k); iTmp.copy(cam.look).lerp(INTRO.fromLook, k); camera.lookAt(iTmp);
+  }
+  if (INTRO.fv > 0) { INTRO.fv = Math.max(0, INTRO.fv - dt / 0.6); introFadeEl.style.opacity = INTRO.fv; }
+}
 
 /* ───────── 루프 ───────── */
 function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -2432,17 +2581,20 @@ function frame(now) {
     rideTick(dt);
     if (!RIDE.ph) { accT += dt; while (accT >= STEP) { physics(STEP); accT -= STEP; } if (P.grounded && P.speed > 1.5) addTrack(rightV.x, rightV.z); else if (!P.grounded) trackBreak = true; }
   }
-  if (RIDE.ph) { rideRider(dt); rideCamera(dt); updateHead(dt, ss(0, 1, RIDE.sit)); } else { updateRider(dt); updateCamera(dt); updateHead(dt, 0); }
+  if (RIDE.ph) { rideRider(dt); rideCamera(dt); updateHead(dt, ss(0, 1, RIDE.sit)); }
+  else if (INTRO.on) { updateRider(dt); introCamera(dt); updateHead(dt, 0); }
+  else { updateRider(dt); updateCamera(dt); introAfter(dt); updateHead(dt, 0); }
   if (running) updateGlow(dt, !RIDE.ph);
-  const sx = Math.round(P.pos.x * 2) / 2, sz = Math.round(P.pos.z * 2) / 2;
-  sun.target.position.set(sx, P.pos.y, sz); sun.position.set(sx + SUN_DIR.x * 150, P.pos.y + SUN_DIR.y * 150, sz + SUN_DIR.z * 150);
+  const fp = INTRO.on ? INTRO.look : P.pos;                          // 그림자 범위 중심: 시작 화면에선 카메라가 보는 곳
+  const sx = Math.round(fp.x * 2) / 2, sy = fp.y, sz = Math.round(fp.z * 2) / 2;
+  sun.target.position.set(sx, sy, sz); sun.position.set(sx + SUN_DIR.x * 150, sy + SUN_DIR.y * 150, sz + SUN_DIR.z * 150);
   sky.position.copy(camera.position);
   updateLift(time);
   updateParticles(dt, fwdV, rightV); updateFlakes(dt); updateHud(dt); drawMinimap();
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
-window.__snow = { P, HEAD, tune, keys, H, respawn, setRunning, cam, renderer, JIB_LINES, PX, RIDE, RIDES, startRide, rideGo };
+window.__snow = { P, HEAD, INTRO, SHOTS, tune, keys, H, respawn, setRunning, cam, renderer, JIB_LINES, PX, RIDE, RIDES, startRide, rideGo };
 })();
 </script>
 
