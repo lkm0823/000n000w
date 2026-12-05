@@ -47,8 +47,6 @@
   .speedo .unit { font: 600 14px/1 var(--font-display); letter-spacing: .2em; text-transform: uppercase; margin-top: 4px; }
   .speedo .sub { display: flex; gap: 14px; margin-top: 8px; font: 500 12px/1.2 var(--font-body); font-variant-numeric: tabular-nums; opacity: .92; }
 
-  .toast { top: 62px; left: 50%; transform: translate(-50%, -6px); max-width: calc(100% - 32px); padding: 8px 16px; background: var(--ink); color: var(--snow); font: 500 14px/1.4 var(--font-body); border-radius: 999px; opacity: 0; transition: opacity .2s, transform .2s; white-space: nowrap; }
-  .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
   .hints { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: center; margin: 0 0 16px; font-size: 12px; color: var(--ink); }
   .hints .k { display: flex; gap: 3px; justify-content: flex-end; }
@@ -120,10 +118,27 @@
   .keys .note svg { width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; }
   .keys .go { width: 100%; height: 50px; font: 800 17px/1 var(--font-ui); letter-spacing: -.02em; color: #fff; background: var(--accent); border: 0; cursor: pointer; }
   .keys .go:hover { filter: brightness(1.07); }
+  /* 상호작용 아이콘(Figma, 1920 기준 글자 24px = 1em): 주황 마름모 54(모서리 8) + 안쪽 흰 선 마름모 44(선 2).
+     범위 안(.on)이면 마름모 안에 Enter 기호, 왼쪽으로 띠(높이 39, 모서리 3)가 나오며 이름(Pretendard Bold 24, 자간 −5%) */
+  .imarks { inset: 0; pointer-events: none; overflow: hidden; }
+  .imark { position: absolute; left: 0; top: 0; width: 0; height: 0; font: 700 clamp(17px, 1.25vw, 24px)/1 var(--font-ui); filter: drop-shadow(0 2px 6px rgba(16,38,58,.22)); }
+  .imark > * { position: absolute; }
+  .imark .bar { right: .333em; top: -.8125em; height: 1.625em; box-sizing: border-box; display: flex; align-items: center; padding: 0 1.54em 0 .3em; background: var(--accent); border-radius: .125em; color: #fff; letter-spacing: -.05em; white-space: nowrap; clip-path: inset(0 0 0 100%); transition: clip-path .32s cubic-bezier(.2,.8,.2,1); }
+  .imark .bar span { transform: translateX(.8em); opacity: 0; transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+  .imark .dia { left: -1.127em; top: -1.127em; width: 2.254em; height: 2.254em; background: var(--accent); border-radius: .333em; transform: rotate(45deg); }
+  .imark .dia::after { content: ''; position: absolute; inset: .2055em; border: calc(max(1.5px, .083em) / var(--sc, 1)) solid #fff; border-radius: .333em; }   /* 멀어서 작게 줄여도 흰 선은 화면에서 같은 두께(--sc = 줄인 배율) */
+  .imark .ent { left: -.55em; top: -.4em; width: 1.1em; height: .79em; overflow: visible; opacity: 0; transform: scale(.5); transition: opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1); }
+  .imark .ent path { fill: none; stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
+  .imark .ent path.hd { fill: #fff; stroke-width: 1; }
+  .imark.on .bar { clip-path: inset(0 0 0 0); }
+  .imark.on .bar span { transform: none; opacity: 1; }
+  .imark.on .ent { opacity: 1; transform: none; }
+  .imark.on > * { pointer-events: auto; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .imark *, .imark .bar span { transition: none; } }
   .introfade { position: fixed; inset: 0; pointer-events: none; background: #f6faff; opacity: 0; }   /* 시작 화면 장면 바꿈 */
 
   @media (max-width: 720px) { .speedo .sub { flex-wrap: wrap; } }
-  @media (prefers-reduced-motion: reduce) { .toast, .menu, .menu.open { transition: none; } .start .cta { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .menu, .menu.open { transition: none; } .start .cta { animation: none; } }
 </style>
 
 <canvas id="c" aria-label="스노우보드 월드"></canvas>
@@ -151,12 +166,12 @@
     <div class="labels"><span>정상</span><span>베이스캠프</span></div>
     <div class="bar"><i id="mark"></i></div>
   </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="speedo">
     <div class="num" id="spd">0</div>
     <div class="unit">km/h</div>
     <div class="sub"><span id="drop">낙차 0 m</span><span id="dist">이동 0 m</span></div>
   </div>
+  <div class="imarks" id="imarks"></div>
   <div class="minimap" aria-label="미니맵 (M 또는 클릭으로 펼치기)" aria-expanded="false"><canvas id="minimap"></canvas><span class="cap">지도 · <kbd>M</kbd> 닫기</span><kbd class="key">M</kbd></div>
 
   <aside class="menu" id="menu" aria-label="메뉴" aria-hidden="true">
@@ -1523,9 +1538,9 @@ const MU = 0.055, PUSH_MAX = 11, BOOST = 6, BRAKE = 12, SCRUB = 0.15;
 const P = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), heading: 0, steer: 0, grounded: true, coyote: 0, jumpQ: 0, jumpLock: 0, airTime: 0, airSpin: 0, speed: 0, lat: 0, shake: 0, stun: 0, crouch: 0.3,
   grind: null, gs: 0, gv: 0, grindT: 0, grindLock: 0,
   sw: false, swB: 0 };                                               // sw: 테일 쪽으로 타는 중(레귤러, 왼발 앞). 기본은 구피(오른발 앞). swB: 자세용 부드러운 값
-const stanceName = () => P.sw ? '레귤러(왼발 앞)' : '구피(오른발 앞)';          // grind: 타고 있는 레일·박스(JIB_LINES 항목), gs: 선분 위 거리, gv: 선분 방향 속도
+// P.grind: 타고 있는 레일·박스(JIB_LINES 항목), gs: 선분 위 거리, gv: 선분 방향 속도
 const keys = {};
-let running = false, started = false, arrived = false, time = 0, snapCam = true, course = 'main', startY = 0;
+let running = false, started = false, time = 0, snapCam = true, course = 'main', startY = 0;
 const cam = { yaw: 0, userYaw: 0, userPitch: 0, pos: new THREE.Vector3(), want: new THREE.Vector3(), look: new THREE.Vector3() };
 const COURSE_NAME = { main: '메인 슬로프', park: '스노우 파크' };
 
@@ -1533,7 +1548,7 @@ function respawn(c) {
   if (c) course = c;
   const z = course === 'park' ? PZ_START : Z_START, x = course === 'park' ? PX : xc(z);
   P.pos.set(x, H(x, z), z); P.vel.set(0, 0, 0); P.heading = 0; P.steer = 0; startY = P.pos.y; P.sw = false; P.swB = 0;
-  P.grounded = true; P.airTime = 0; P.stun = 0; P.shake = 0; P.grind = null; P.grindLock = 0; arrived = false; snapCam = true;
+  P.grounded = true; P.airTime = 0; P.stun = 0; P.shake = 0; P.grind = null; P.grindLock = 0; snapCam = true;
   cam.yaw = 0; cam.userYaw = 0; cam.userPitch = 0;
   clearTrack(); clearGlow();
   endRide();
@@ -1574,7 +1589,7 @@ function physics(dt) {
     if (s > 0.05) {
       tA.copy(P.vel).divideScalar(s);
       const d = tA.dot(fwd), sg = d >= 0 ? 1 : -1, t = 1 - Math.exp(-tune.grip * (inp.brake ? 0.5 : 1) * dt);
-      if (s > 2 && Math.abs(d) > 0.5 && (d < 0) !== P.sw) { P.sw = d < 0; toast(stanceName() + ' 스탠스'); }   // 반대 방향으로 미끄러져 가면 그대로 스탠스가 바뀐다
+      if (s > 2 && Math.abs(d) > 0.5 && (d < 0) !== P.sw) { P.sw = d < 0; }   // 반대 방향으로 미끄러져 가면 그대로 스탠스가 바뀐다
       tB.copy(fwd).multiplyScalar(sg); tA.lerp(tB, t).normalize();
       const sinA = Math.sqrt(Math.max(0, 1 - d * d));
       P.lat = sinA * s; s *= 1 - SCRUB * pipeK * sinA * t;
@@ -1623,11 +1638,8 @@ function land(h) {
   const impact = -P.vel.dot(nrm); P.vel.addScaledVector(nrm, -P.vel.dot(nrm));
   P.grounded = true;
   // 착지 방향으로 스탠스를 정한다: 테일 쪽으로 내려앉으면 레귤러(왼발 앞)로 그대로 이어 탄다(밀기·부스트도 그쪽으로)
-  let st = '';
   const hs = Math.hypot(P.vel.x, P.vel.z);
-  if (hs > 1.5) { const d = (P.vel.x * Math.sin(P.heading) + P.vel.z * Math.cos(P.heading)) / hs; if (Math.abs(d) > 0.35 && (d < 0) !== P.sw) { P.sw = d < 0; st = stanceName() + '로 착지'; } }
-  if (P.airTime > 0.5) { const deg = Math.round(Math.abs(P.airSpin) * 180 / Math.PI / 45) * 45; toast((deg >= 90 ? deg + '° 스핀 · ' : '') + '체공 ' + P.airTime.toFixed(1) + '초' + (st ? ' · ' + st : '')); }
-  else if (st) toast(st);
+  if (hs > 1.5) { const d = (P.vel.x * Math.sin(P.heading) + P.vel.z * Math.cos(P.heading)) / hs; if (Math.abs(d) > 0.35 && (d < 0) !== P.sw) { P.sw = d < 0; } }
   if (impact > 2.5) { if (!RM) P.shake = Math.min(0.5, impact * 0.03); spawnSpray(Math.min(40, 10 + impact * 3), 3.2); }
 }
 /* 그라인드: 레일·박스 윗면 선분에 붙어 미끄러진다. 진입 램프 끝에서 그대로 올라타거나, 점프해서 위로 떨어지면 붙는다. */
@@ -1661,8 +1673,6 @@ function grindStep(dt, ctl) {
   P.vel.copy(j.dir).multiplyScalar(P.gv);
   if (!jump && !off) return;
   if (jump) { P.vel.y += tune.jump * 0.85 * ctl; P.jumpQ = 0; spawnSpray(10, 2); }
-  const dev = Math.min(Math.abs(angDiff(P.heading, 0)), Math.abs(angDiff(P.heading, Math.PI)));
-  toast((j.rail ? '레일 ' : '박스 ') + (dev < 0.7 ? '50-50' : '보드슬라이드') + ' · ' + P.grindT.toFixed(1) + '초');
   P.grind = null; P.grindLock = 0.35; P.grounded = false; P.jumpLock = 0.1; P.airTime = 0; P.airSpin = 0;
 }
 /* 하프파이프 보조: 벽 꼭대기에서 뜨면 바깥으로 나가는 속도를 없애 같은 벽으로 돌아오게 한다.
@@ -1713,7 +1723,7 @@ function collide() {
         // 정면으로 부딪히면 크게 느려지고(예전과 같이 0.55배), 비스듬히 스치면 속도를 거의 잃지 않고 옆으로 미끄러진다
         const hs = Math.hypot(P.vel.x, P.vel.z), head = hs > 1e-4 ? clamp(-vn / hs, 0, 1) : 1;
         P.vel.x -= (1 + 0.25 * head) * vn * nx; P.vel.z -= (1 + 0.25 * head) * vn * nz; P.vel.multiplyScalar(1 - 0.45 * head);
-        if (-vn > 3) { P.stun = 0.5; if (!RM) P.shake = Math.min(0.7, -vn * 0.04); spawnSpray(24, 4); toast('부딪혔어요'); }
+        if (-vn > 3) { P.stun = 0.5; if (!RM) P.shake = Math.min(0.7, -vn * 0.04); spawnSpray(24, 4); }
       }
     }
   }
@@ -2020,10 +2030,8 @@ function updateHead(dt, sit) {
 
 /* ───────── HUD / 토스트 ───────── */
 const $ = id => document.getElementById(id);
-const elSpd = $('spd'), elDrop = $('drop'), elDist = $('dist'), elMark = $('mark'), elToast = $('toast');
-let toastT = 0, hudT = 0, lastSpd = -1;
-function toast(msg, ms) { elToast.textContent = msg; elToast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => elToast.classList.remove('on'), ms || 1900); }
-let seenPark = false, seenPipe = false;
+const elSpd = $('spd'), elDrop = $('drop'), elDist = $('dist'), elMark = $('mark');
+let hudT = 0, lastSpd = -1;
 function updateHud(dt) {
   hudT += dt; if (hudT < 0.05) return; hudT = 0;
   const s = Math.round(P.speed * 3.6); if (s !== lastSpd) { elSpd.textContent = s; lastSpd = s; }
@@ -2031,12 +2039,9 @@ function updateHud(dt) {
   elDrop.textContent = '낙차 ' + Math.max(0, Math.round(startY - P.pos.y)) + ' m';
   elDist.textContent = '이동 ' + Math.max(0, Math.round(P.pos.z - z0)) + ' m';
   elMark.style.left = (clamp((P.pos.z - z0) / (Z_END - z0), 0, 1) * 100) + '%';
-  // 지금 어느 코스에 있는지(R 키로 돌아갈 출발점) + 처음 들어갈 때 안내
+  // 지금 어느 코스에 있는지(R 키로 돌아갈 출발점)
   const inPark = Math.abs(P.pos.x - PX) < 26 && P.pos.z < 300;
   if (inPark) course = 'park'; else if (Math.abs(P.pos.x - xc(P.pos.z)) < 40) course = 'main';
-  if (running && inPark && !seenPark) { seenPark = true; toast('스노우 파크 · 낮은 램프로 레일·박스에 올라타 보세요', 3600); }
-  if (running && inPark && !seenPipe && P.pos.z > PIPE.z0 - 10) { seenPipe = true; toast('하프파이프 · 벽 쪽으로 비스듬히 올라가면 떠올라요', 3600); }
-  if (running && !arrived && P.pos.z > 318 && P.speed < 2) { arrived = true; toast('베이스캠프 도착. R 키로 다시 출발할 수 있어요', 4000); }
 }
 
 /* ───────── 입력 / 시작 / 일시정지 ───────── */
@@ -2047,7 +2052,7 @@ function setRunning(v) {
   running = v; startEl.hidden = v;
   if (v) {
     setPanel(false); setMenu(false); leaveIntro(); keysSeen = true; keysEl.hidden = true;
-    if (!started) { started = true; toast('W로 먼저 밀어서 출발하세요', 3200); }
+    started = true;
   } else {
     ctaEl.textContent = 'CLICK TO CONTINUE'; startEl.classList.add('paused'); startEl.setAttribute('aria-label', '클릭해서 계속하기');
     Object.keys(keys).forEach(k => keys[k] = false);
@@ -2078,7 +2083,7 @@ keysGo.addEventListener('click', () => hideKeys(true));
 tuneBtn.addEventListener('click', () => setPanel(tunePanel.hidden));
 menuBtn.addEventListener('click', () => setMenu(!menuEl.classList.contains('open')));
 mapBtn.addEventListener('click', () => toggleMap());
-[['goMain', 'main'], ['goPark', 'park']].forEach(([id, c]) => $(id).addEventListener('click', () => { respawn(c); setRunning(true); toast(COURSE_NAME[c] + '에서 출발해요. W로 밀어 주세요', 3000); }));
+[['goMain', 'main'], ['goPark', 'park']].forEach(([id, c]) => $(id).addEventListener('click', () => { respawn(c); setRunning(true); }));
 window.addEventListener('keydown', e => {
   if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.code === 'Escape') {                                        // 열린 것부터 닫고, 없으면 일시정지
@@ -2091,8 +2096,8 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (HANDLED.has(e.code)) e.preventDefault();
-  if (e.code === 'KeyR') { respawn(); toast(COURSE_NAME[course] + ' 출발점으로 돌아왔어요'); return; }
-  if (e.code === 'Enter') { e.preventDefault(); const nb = !RIDE.ph && nearBoard(); if (nb) startRide(nb); return; }
+  if (e.code === 'KeyR') { respawn(); return; }
+  if (e.code === 'Enter') { e.preventDefault(); if (!RIDE.ph && imActive) imActive.act(); return; }   // 상호작용 아이콘이 펼쳐진 오브젝트
   if (RIDE.ph) { if (e.code === 'Space' && !e.repeat && RIDE.ph === 'aerial') rideGo('out'); keys[e.code] = true; return; }   // 조감도 중 Space: 바로 암전
   if (e.code === 'Space' && !e.repeat) P.jumpQ = 0.15;
   keys[e.code] = true;
@@ -2118,14 +2123,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && run
   $('tCopy').addEventListener('click', () => {
     const txt = JSON.stringify(tune); out.value = txt;
     const show = () => { out.hidden = false; out.focus(); out.select(); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast('값을 복사했어요'), show); else show();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { const b = $('tCopy'); b.textContent = '복사됨'; setTimeout(() => b.textContent = '값 복사', 1500); }, show); else show();
   });
 }
 
 /* ───────── 리프트 탑승 ─────────
    양쪽 정류장 노란 승차선에서 Enter → 의자가 와서 태움(약 2초) → 조감도(6초, Space로 건너뛰기) → 암전 → 반대쪽 정류장 구조물 바로 앞에서 내림.
    올라가기는 lines[0](하부 → 상부), 내려가기는 lines[1](상부 → 하부). 보더가 탄 의자 하나(lift.ride.chair)가 케이블 위 거리 RIDE.cs를 따라간다. */
-const RIDE = { ph: null, t: 0, tA: 0, cs: 0, li: 0, chairOn: false, sit: 0, bar: 0, fade: 0, yaw: 0, h: 0, h0: 0, wasNear: null, cfg: null,
+const RIDE = { ph: null, t: 0, tA: 0, cs: 0, li: 0, chairOn: false, sit: 0, bar: 0, fade: 0, yaw: 0, h: 0, h0: 0, cfg: null,
   stand: new THREE.Vector3(), from: new THREE.Vector3(), camPt: new THREE.Vector3() };
 const FOG_N = scene.fog.near, FOG_F = scene.fog.far, fadeEl = $('fade');
 const rSeat = new THREE.Vector3(), rFwd = new THREE.Vector3(), rTmp = new THREE.Vector3(), rSide = new THREE.Vector3(), camFrom = new THREE.Vector3(), lookFrom = new THREE.Vector3(), rLook = new THREE.Vector3();
@@ -2147,10 +2152,8 @@ function sForZ(li, z) {                                              // 케이�
 }
 // 승차선은 정류장 로컬 z 3.0(후드 아래), 하차는 정류장 로컬 z 7.5(후드·기둥 바깥 바로 앞). 하부 정류장 z 370, 상부 −378.
 const RIDES = [
-  { li: 0, sBoard: sForZ(0, 370 - 3.0), sOff: sForZ(0, -378 + 3.8), back: 70, high: 80, view: v3(62, H(62, -60) + 4, -60),
-    hint: '리프트 승차장 · Enter로 올라가기', done: '상부 정류장 도착 · W로 출발하세요' },
-  { li: 1, sBoard: sForZ(1, -378 + 3.0), sOff: sForZ(1, 370 - 3.8), back: 35, high: 90, view: v3(62, H(62, 90) + 4, 90),
-    hint: '리프트 승차장 · Enter로 내려가기', done: '하부 정류장 도착 · 베이스캠프예요' },
+  { li: 0, sBoard: sForZ(0, 370 - 3.0), sOff: sForZ(0, -378 + 3.8), back: 70, high: 80, view: v3(62, H(62, -60) + 4, -60) },
+  { li: 1, sBoard: sForZ(1, -378 + 3.0), sOff: sForZ(1, 370 - 3.8), back: 35, high: 90, view: v3(62, H(62, 90) + 4, 90) },
 ];
 RIDES.forEach(c => {
   seatAt(c.sBoard, c.li); c.G = rSeat.clone().addScaledVector(rFwd, 0.4); c.G.y = H(c.G.x, c.G.z); c.hBoard = Math.atan2(rFwd.x, rFwd.z) - Math.PI / 2;
@@ -2171,6 +2174,39 @@ function nearBoard() {
   }
   return null;
 }
+
+/* ───────── 상호작용 아이콘 (Enter) ─────────
+   Enter로 쓰는 모든 오브젝트에 같은 아이콘(Figma)을 띄운다. 범위 밖: 주황 마름모만. 범위 안: 마름모 안에 Enter 기호가 생기고
+   왼쪽으로 띠가 나오며 이름이 보인다. 그때 Enter(또는 아이콘 클릭)로 act().
+   addInteract({ label, pos(월드 좌표, 아이콘 중심), near(): 범위 안인지, act() }) — 나중에 작업물 오브젝트도 여기에 등록한다. */
+const INTERACTS = [], imarksEl = $('imarks'), imV = v3(0, 0, 0), IM_FAR = 170;   // IM_FAR: 이보다 멀면 숨김(m)
+let imActive = null;
+function addInteract(o) {
+  const el = document.createElement('div'); el.className = 'imark'; el.hidden = true;
+  el.innerHTML = '<div class="bar"><span></span></div><div class="dia"></div><svg class="ent" viewBox="0 0 24 17" aria-hidden="true"><path d="M20 1.5V10H8.5"/><path class="hd" d="M9.5 5 2.5 10l7 5z"/></svg>';
+  el.querySelector('span').textContent = o.label; el.setAttribute('aria-label', o.label + ' (Enter)');
+  el.addEventListener('click', () => { if (imActive === o) o.act(); });
+  imarksEl.appendChild(el); o.el = el; INTERACTS.push(o); return o;
+}
+function updateInteracts() {
+  const show = running && !RIDE.ph && !INTRO.on, W = window.innerWidth, Hh = window.innerHeight;
+  imActive = null;
+  for (const o of INTERACTS) {
+    const on = show && o.near();
+    if (on && !imActive) imActive = o;
+    let vis = show && camera.position.distanceTo(o.pos) < IM_FAR;
+    if (vis) { imV.copy(o.pos).project(camera); vis = imV.z < 1 && Math.abs(imV.x) < 1.2 && Math.abs(imV.y) < 1.2; }   // 카메라 뒤·화면 밖이면 숨김
+    if (o.el.hidden === vis) o.el.hidden = !vis;
+    if (!vis) { if (o.on) { o.on = false; o.el.classList.remove('on'); } continue; }
+    // 멀수록 작게: 카메라에서 12m 안은 원래 크기, 50m 약 0.5배, 80m부터 0.35배(펼쳐진 아이콘은 원래 크기)
+    const sc = o.on || imActive === o ? 1 : lerp(1, 0.35, ss(12, 80, camera.position.distanceTo(o.pos)));
+    o.el.style.transform = 'translate(' + ((imV.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - imV.y) / 2 * Hh).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')'; o.el.style.setProperty('--sc', sc.toFixed(3));
+    if (o.on !== (imActive === o)) { o.on = imActive === o; o.el.classList.toggle('on', o.on); }
+  }
+}
+// 리프트 승차장 2곳: 승차선 앞 지점 A 위 3.2m
+RIDES.forEach(c => addInteract({ label: '리프트 탑승', pos: v3(c.A.x, c.A.y + 3.2, c.A.z), near: () => nearBoard() === c, act: () => { if (!RIDE.ph) startRide(c); } }));
+
 function rideGo(ph) {
   if (ph === 'out') RIDE.tA = RIDE.ph === 'aerial' ? RIDE.t : AERIAL_T;   // 조감도 도중 건너뛰면 그 지점부터 카메라가 이어서 움직인다
   if (ph === 'aerial') {                                             // 조감도 출발점: 보더 기준 카메라의 방위각·수평거리·높이
@@ -2203,7 +2239,6 @@ function endRide() {
 function rideTick(dt) {
   if (!RIDE.ph) {
     if (RIDE.chairOn) { RIDE.cs += LIFT_V * dt; if (RIDE.cs >= lift.lines[RIDE.li].len) RIDE.chairOn = false; }   // 내린 뒤 빈 의자는 끝까지 가서 사라진다
-    const nb = nearBoard(); if (nb && nb !== RIDE.wasNear) toast(nb.hint, 2600); RIDE.wasNear = nb;
     return;
   }
   const c = RIDE.cfg;
@@ -2263,8 +2298,7 @@ function rideTick(dt) {
       const endH = RIDE.th0 + RIDE.dir * Math.PI / 2;
       RIDE.ph = null; RIDE.sit = 0;
       P.pos.copy(RIDE.stand); P.vel.set(Math.sin(endH) * 1.4, 0, Math.cos(endH) * 1.4); P.heading = endH; P.steer = 0; P.grounded = true; P.airTime = 0; P.stun = 0; P.jumpQ = 0; P.grindLock = 0.3;
-      cam.yaw = endH; cam.userYaw = 0; cam.userPitch = 0; accT = 0; trackBreak = true; RIDE.wasNear = nearBoard();
-      toast(c.done, 3000);
+      cam.yaw = endH; cam.userYaw = 0; cam.userPitch = 0; accT = 0; trackBreak = true;
     }
   }
   fadeEl.style.opacity = RIDE.fade;
@@ -2590,7 +2624,7 @@ function frame(now) {
   sun.target.position.set(sx, sy, sz); sun.position.set(sx + SUN_DIR.x * 150, sy + SUN_DIR.y * 150, sz + SUN_DIR.z * 150);
   sky.position.copy(camera.position);
   updateLift(time);
-  updateParticles(dt, fwdV, rightV); updateFlakes(dt); updateHud(dt); drawMinimap();
+  updateParticles(dt, fwdV, rightV); updateFlakes(dt); updateHud(dt); drawMinimap(); updateInteracts();
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
