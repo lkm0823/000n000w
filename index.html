@@ -2934,44 +2934,153 @@ function objLabel(o) { const w = WORKS[o.def.work]; return w ? w.title : o.def.f
 function objRelabel(o) { const t = objLabel(o); o.item.el.querySelector('span').textContent = t; o.item.el.setAttribute('aria-label', t + ' (Enter)'); }
 /* 스케치업 모델(SimLab glTF 내보내기) 재질 보정, 12-06.
    스케치업 재질은 색·텍스처뿐이라 내보내기가 모든 재질에 광택 기본값(스펙큘러·글로시니스 0.5, 색 섞인 반사)을 넣는다 → 탁하고 어둡게 보임.
-   색·텍스처만 살려 MeshStandardMaterial로 바꾸고, 이름에 metal이 들어간 재질만 금속(반짝임), 나머지는 금속 0. Blender 모델은 손대지 않는다. */
+   색·텍스처만 살려 MeshStandardMaterial로 바꾸고, 이름에 금속 단어(metal·brass·bronze·copper·steel·chrome·alumin 등, 12-06 황동 추가. silver·gold는 스케치업 기본 색 이름([0131_Silver] 등)과 겹쳐 뺌)가 들어간 재질만 금속(반짝임, 이름에 rough·brushed·matte면 덜 반짝이게 거칠기 0.5), 나머지는 금속 0. Blender 모델은 손대지 않는다. */
 function fixSketchupMats(root) {
   const done = new Map();
   root.traverse(m => {
     if (!m.isMesh) return;
     const a = m.material;
     if (!done.has(a)) {
-      const metal = /metal/i.test(a.name || '');
+      const nm = a.name || '', metal = /metal|brass|bronze|copper|steel|chrome|alumin|iron|titan|zinc|nickel/i.test(nm), rough = /rough|brushed|matte|satin/i.test(nm);
       done.set(a, new THREE.MeshStandardMaterial({ name: a.name, color: a.color.clone(), map: a.map || null, side: a.side,
         transparent: a.transparent, opacity: a.opacity, alphaTest: a.alphaTest,
-        metalness: metal ? 1 : 0, roughness: metal ? 0.32 : 0.55 }));
+        metalness: metal ? 1 : 0, roughness: metal ? (rough ? 0.5 : 0.32) : 0.55 }));
       a.dispose();
     }
     m.material = done.get(a);
   });
 }
-/* 부품 하나(g)를 제자리에서 돌리기: g의 부모 안, g 가운데에 축(모델 위쪽 방향)을 세운 빈 그룹(pivot)을 넣고 g를 옮겨 단다.
-   updateModels()가 매 프레임 pivot을 w(rad/s)로 돌린다. 드론 프로펠러와 "spin" 오브젝트가 같이 쓴다. */
-function addSpinner(o, root, g, w, a0) {
+/* 부품 하나(g)를 제자리에서 돌리기: g의 부모 안, g 가운데에 축을 세운 빈 그룹(pivot)을 넣고 g를 옮겨 단다.
+   축은 axisW(월드 방향)를 주면 그것, 없으면 모델 위쪽 방향. updateModels()가 매 프레임 pivot을 w(rad/s)로 돌린다.
+   드론 프로펠러와 "spin" 오브젝트가 같이 쓴다. 돌려주는 값(spin 항목)에 bob을 붙이면 pivot이 위아래로도 떠다닌다. */
+function addSpinner(o, root, g, w, a0, axisW, cW) {                   // cW: 회전 중심(월드), 없으면 부품 상자 가운데
   const par = g.parent, inv = new THREE.Matrix4().copy(par.matrixWorld).invert();
-  const up = v3(0, 1, 0).transformDirection(root.matrixWorld), c = new THREE.Box3().setFromObject(g).getCenter(v3(0, 0, 0));
+  const up = axisW ? axisW.clone() : v3(0, 1, 0).transformDirection(root.matrixWorld), c = cW ? cW.clone() : new THREE.Box3().setFromObject(g).getCenter(v3(0, 0, 0));
   const pivot = new THREE.Object3D(); par.add(pivot); pivot.position.copy(c).applyMatrix4(inv); pivot.updateMatrixWorld(true);
   pivot.attach(g);
-  (o.spins || (o.spins = [])).push({ pivot, axis: up.transformDirection(inv), w, a: a0 || 0 });
+  const p = { pivot, axis: up.transformDirection(inv), w, a: a0 || 0, c };
+  (o.spins || (o.spins = [])).push(p);
+  return p;
 }
-/* world.json "spin": { "meshes": ["메시 이름", ...](없으면 모든 메시), "speed": rad/s(기본 0.5), "random": true/false }
-   메시마다 제자리에서 돈다. 12-06 RE_SENCE 기둥 4개(3DGeom-1~4, 메시 하나 = 기둥 하나).
-   random: 부품마다 도는 방향이 섞이고(순서대로 번갈아 + 섞기라 양쪽 방향이 꼭 같이 있음) 빠르기가 느린 두 물결로 불규칙하게 바뀐다(speed의 약 0.2~1.8배, 멈추거나 거꾸로 돌지는 않음). */
-function setupSpin(o, root) {
-  const s = o.def.spin, names = s.meshes ? [].concat(s.meshes) : null, list = [], sp = s.speed != null ? s.speed : 0.5;
-  root.updateMatrixWorld(true);
-  root.traverse(m => { if (m.isMesh && (!names || names.some(n => m.name === n || m.name.startsWith(n + '_')))) list.push(m); });
-  const dirs = list.map((m, i) => i % 2 ? -1 : 1).sort(() => Math.random() - 0.5);
-  list.forEach((m, i) => {
-    addSpinner(o, root, m, s.random ? sp * dirs[i] : sp, s.random ? Math.random() * 6.28 : 0);
-    if (s.random) o.spins[o.spins.length - 1].irr = [0.25 + Math.random() * 0.35, 0.6 + Math.random() * 0.6, Math.random() * 6.28, Math.random() * 6.28];
+/* world.json "spin": { "meshes": ["메시 이름", ...](없으면 모든 메시), "speed": rad/s(기본 0.5), "random": true/false,
+                         "parts": "groups", "axis": "tilt", "float": m, "apart": true }
+   기본: 메시마다 제자리에서 모델 위쪽 축으로 돈다. 12-06 RE_SENCE 기둥 4개(3DGeom-1~4, 메시 하나 = 기둥 하나).
+   random: 부품마다 도는 방향이 섞이고(순서대로 번갈아 + 섞기라 양쪽 방향이 꼭 같이 있음) 빠르기가 느린 두 물결로 불규칙하게 바뀐다(speed의 약 0.2~1.8배, 멈추거나 거꾸로 돌지는 않음).
+   parts "groups": 메시 대신 스케치업 그룹(덩어리)을 부품으로 쓴다 = 메시를 품은 자식이 둘 이상인 가장 바깥 그룹의 자식들.
+   axis "tilt": 부품 표면을 고르게 찍은 점들의 주성분 분석(PCA)으로 판의 평균 면을 구해, 그 면에 수직인 축으로 무게중심 둘레를 돈다
+     → 기울어진 판이 원래 기울기와 평행한 면 안에서 돈다. (처음엔 상자 가장 얇은 축을 썼는데 접힌 판이라 면과 어긋나 비틀려 돌았음, 12-06)
+   float: 부품마다 따로 위아래로 떠다니는 높이(±m, 박자·시작점 제각각).
+   apart: 부품마다 한 바퀴 돌며(+ 떠다니며) 지나가는 공간을 0.12m 칸으로 미리 계산해, 서로 겹치면 겹치지 않을 때까지 수평으로 조금씩 벌린다(기울기는 그대로).
+   12-06 "밤을 드러내다" 판 덩어리 3개. */
+function spinParts(root) {
+  const hasMesh = n => { let f = false; n.traverse(m => { if (m.isMesh) f = true; }); return f; };
+  let n = root;
+  for (;;) {
+    const kids = n.children.filter(hasMesh);
+    if (kids.length >= 2) return kids;
+    if (kids.length === 1) n = kids[0]; else return [];
+  }
+}
+function surfacePoints(g, n) {                                        // 부품 표면에 넓이 비례로 고르게 찍은 월드 점들(+ 꼭짓점)
+  g.updateMatrixWorld(true);
+  const tris = [], pts = [];
+  let total = 0;
+  g.traverse(m => {
+    if (!m.isMesh) return;
+    const pos = m.geometry.attributes.position, idx = m.geometry.index, cnt = idx ? idx.count : pos.count;
+    const P = i => v3(0, 0, 0).fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(m.matrixWorld);
+    for (let i = 0; i < cnt; i += 3) {
+      const a = P(i), b = P(i + 1), c = P(i + 2), ar = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2;
+      if (ar > 1e-8) { tris.push([a, b, c, ar]); total += ar; pts.push(a, b, c); }
+    }
   });
-  if (!list.length) console.warn('[models] 돌릴 메시를 못 찾음(spin.meshes 확인):', o.def.file, names);
+  tris.forEach(([a, b, c, ar]) => {
+    for (let k = Math.max(1, Math.round(n * ar / total)); k > 0; k--) {
+      let u = Math.random(), w = Math.random(); if (u + w > 1) { u = 1 - u; w = 1 - w; }
+      pts.push(a.clone().addScaledVector(b.clone().sub(a), u).addScaledVector(c.clone().sub(a), w));
+    }
+  });
+  return pts;
+}
+function planeNormal(pts) {                                           // 점들의 공분산 → 가장 작은 고유값의 고유벡터(야코비 회전)
+  const c = v3(0, 0, 0); pts.forEach(p => c.add(p)); c.divideScalar(pts.length);
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  pts.forEach(p => { const d = [p.x - c.x, p.y - c.y, p.z - c.z]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) A[i][j] += d[i] * d[j]; });
+  const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let sweep = 0; sweep < 30; sweep++) {
+    for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+      if (Math.abs(A[p][q]) < 1e-12) continue;
+      const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), cs = Math.cos(th), sn = Math.sin(th);
+      for (let k = 0; k < 3; k++) { const ap = A[k][p], aq = A[k][q]; A[k][p] = cs * ap - sn * aq; A[k][q] = sn * ap + cs * aq; }
+      for (let k = 0; k < 3; k++) { const ap = A[p][k], aq = A[q][k]; A[p][k] = cs * ap - sn * aq; A[q][k] = sn * ap + cs * aq; }
+      for (let k = 0; k < 3; k++) { const vp = V[k][p], vq = V[k][q]; V[k][p] = cs * vp - sn * vq; V[k][q] = sn * vp + cs * vq; }
+    }
+  }
+  const k = A[0][0] <= A[1][1] && A[0][0] <= A[2][2] ? 0 : A[1][1] <= A[2][2] ? 1 : 2;
+  return { c, n: v3(V[0][k], V[1][k], V[2][k]).normalize() };
+}
+/* 부품들이 돌고 떠다니며 지나가는 공간이 겹치지 않게 수평으로 벌린다. 돌려주는 값 = 부품별 월드 이동량. */
+function spreadParts(info, vs) {
+  const N = 16, rel = info.map(f => {                                // 부품 가운데 기준, 한 바퀴(16각) × 오르내림(5단) 점들
+    const out = [], q = new THREE.Quaternion();
+    for (let a = 0; a < N; a++) {
+      q.setFromAxisAngle(f.axis, a / N * Math.PI * 2);
+      f.pts.forEach(p => { const r = p.clone().sub(f.c).applyQuaternion(q); for (let b = -2; b <= 2; b++) out.push(r.x, r.y + f.amp * b / 2, r.z); });
+    }
+    return out;
+  });
+  const off = info.map(() => v3(0, 0, 0));
+  const cells = i => { const s = new Set(), r = rel[i], c = info[i].c.clone().add(off[i]); for (let k = 0; k < r.length; k += 3) s.add(Math.floor((c.x + r[k]) / vs) * 1e8 + Math.floor((c.y + r[k + 1]) / vs) * 1e4 + Math.floor((c.z + r[k + 2]) / vs)); return s; };
+  for (let it = 0; it < 120; it++) {
+    const S = info.map((f, i) => cells(i)); let hit = false;
+    for (let i = 0; i < info.length; i++) for (let j = i + 1; j < info.length; j++) {
+      let n = 0; for (const k of S[i]) if (S[j].has(k)) { n++; break; }
+      if (!n) continue;
+      hit = true;
+      const d = info[i].c.clone().add(off[i]).sub(info[j].c).sub(off[j]); d.y = 0;
+      if (d.lengthSq() < 1e-6) d.set(Math.random() - 0.5, 0, Math.random() - 0.5);
+      d.normalize().multiplyScalar(0.04); off[i].add(d); off[j].sub(d);
+    }
+    if (!hit) break;
+  }
+  return off;
+}
+function setupSpin(o, root) {
+  const s = o.def.spin, names = s.meshes ? [].concat(s.meshes) : null, sp = s.speed != null ? s.speed : 0.5;
+  root.updateMatrixWorld(true);
+  let list = [];
+  if (s.parts === 'groups') list = spinParts(root);
+  else root.traverse(m => { if (m.isMesh && (!names || names.some(n => m.name === n || m.name.startsWith(n + '_')))) list.push(m); });
+  const amps = list.map(() => s.float ? s.float * (0.7 + Math.random() * 0.6) : 0);
+  // 판 면 축(tilt): 표면 점 PCA. 회전 중심은 표면 점 무게중심.
+  const info = list.map((g, i) => {
+    if (s.axis !== 'tilt' && !s.apart) return null;
+    const pts = surfacePoints(g, 500), pl = planeNormal(pts);
+    return { pts, c: pl.c, axis: s.axis === 'tilt' ? pl.n : v3(0, 1, 0).transformDirection(root.matrixWorld), amp: amps[i] };
+  });
+  if (s.apart && list.length > 1) {
+    const off = spreadParts(info, 0.12);
+    list.forEach((g, i) => {                                          // 월드 이동량을 부모 좌표로 바꿔 부품을 옮긴다
+      if (off[i].lengthSq() === 0) return;
+      const inv = new THREE.Matrix4().copy(g.parent.matrixWorld).invert();
+      g.position.add(info[i].c.clone().add(off[i]).applyMatrix4(inv).sub(info[i].c.clone().applyMatrix4(inv)));
+      g.updateMatrixWorld(true); info[i].c.add(off[i]);
+    });
+    o.spread = off.map(v => +v.length().toFixed(2));
+  }
+  const dirs = list.map((m, i) => i % 2 ? -1 : 1).sort(() => Math.random() - 0.5);
+  const upW = v3(0, 1, 0);
+  list.forEach((m, i) => {
+    const f = info[i];
+    const p = addSpinner(o, root, m, s.random ? sp * dirs[i] : sp, s.random ? Math.random() * 6.28 : 0, f && s.axis === 'tilt' ? f.axis : null, f ? f.c : null);
+    if (s.random) p.irr = [0.25 + Math.random() * 0.35, 0.6 + Math.random() * 0.6, Math.random() * 6.28, Math.random() * 6.28];
+    if (s.float) {                                                    // 월드 위쪽 1m가 부모 좌표에서 얼마인지(스케치업 단위·크기 포함)
+      const inv = new THREE.Matrix4().copy(p.pivot.parent.matrixWorld).invert();
+      const d = p.c.clone().add(upW).applyMatrix4(inv).sub(p.c.clone().applyMatrix4(inv));
+      p.bob = { base: p.pivot.position.clone(), d, amp: amps[i], f: 0.7 + Math.random() * 0.5, ph: Math.random() * 6.28 };
+    }
+  });
+  if (!list.length) console.warn('[models] 돌릴 부품을 못 찾음(spin 설정 확인):', o.def.file, names || s.parts);
 }
 /* 드론(world.json "drone": { "props": ["날개 메시 이름", ...] }): 프로펠러가 빠르게 돌고, 제자리에서 둥둥 떠 흔들린다.
    스케치업 컴포넌트 이름은 내보내면 사라지고 메시 이름(3DGeom-번호, 같은 모양이면 _1·_2가 붙음)만 남는다.
@@ -3160,6 +3269,7 @@ function updateModels(dt) {
     if (o.spins) for (const p of o.spins) {                           // 드론 프로펠러, spin 부품
       const r = p.irr ? 1 + 0.5 * Math.sin(time * p.irr[0] + p.irr[2]) + 0.3 * Math.sin(time * p.irr[1] + p.irr[3]) : 1;   // 불규칙: 0.2~1.8배
       p.a += dt * p.w * r; p.pivot.quaternion.copy(dQ.setFromAxisAngle(p.axis, p.a));
+      if (p.bob) p.pivot.position.copy(p.bob.base).addScaledVector(p.bob.d, EDIT.on ? 0 : p.bob.amp * Math.sin(time * p.bob.f + p.bob.ph));   // 덩어리마다 따로 둥둥
     }
     if (dr) {
       if (!dragging) {

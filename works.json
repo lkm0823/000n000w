@@ -25,5 +25,14 @@
     "role": "역할 입력",
     "desc": "RE_SENCE 기둥 오브젝트에 연결된 자리 표시 작업입니다. 실제 작업 이미지와 설명이 오면 이 자리를 바꿉니다.",
     "pages": ["works/test/01.svg", "works/test/02.svg", "works/test/03.svg", "works/test/04.svg", "works/test/05.svg", "works/test/06.svg", "works/test/07.svg", "works/test/08.svg"]
+  },
+  {
+    "id": "bam",
+    "title": "밤을 드러내다",
+    "category": "분야 입력",
+    "year": 2026,
+    "role": "역할 입력",
+    "desc": "‘밤을 드러내다’ 조형 오브젝트에 연결된 자리 표시 작업입니다. 실제 작업 이미지와 설명이 오면 이 자리를 바꿉니다.",
+    "pages": ["works/test/01.svg", "works/test/02.svg", "works/test/03.svg", "works/test/04.svg", "works/test/05.svg", "works/test/06.svg", "works/test/07.svg", "works/test/08.svg"]
   }
 ]
