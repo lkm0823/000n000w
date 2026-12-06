@@ -1657,7 +1657,7 @@ const OUTFIT = {
   top: [
     { id: 'jacket', name: '보드 재킷', t: [0.19, 0.36, 0.26, 0], arm: 1, band: true, colors: [['#ff5a36', '#10263a', '#f4f8fc'], ['#6fb7e8', '#f4f8fc', '#10263a'], ['#d63a3a', '#161d27', '#f4f8fc']],
       build(g, t) { torso(g, t); put(mat.top2, CYL, [0, -0.24, 0], [0.16, 0.08, 0.215], null, g); put(mat.top2, SPH, [0, 0, 0], [0.196, 0.35, 0.014], null, g); put(mat.top, CYL, [0, 0.33, 0], [0.12, 0.09, 0.14], null, g); put(mat.top, SPH, [-0.13, 0.3, 0], [0.11, 0.09, 0.15], [0, 0, 0.4], g); } },
-    { id: 'hoodie', name: '오버사이즈 후드티', t: [0.23, 0.41, 0.3, -0.03], arm: 1.28, band: false, colors: [['#b9bec6', '#a4a9b1', '#f4f8fc'], ['#1f2227', '#2b2f36', '#f4f8fc'], ['#b7a6d9', '#a594c8', '#f4f8fc'], ['#d9a441', '#c79232', '#3a2f22']],
+    { id: 'hoodie', name: '오버사이즈 후드티', t: [0.23, 0.41, 0.3, -0.03], arm: 1.28, band: false, colors: [['#b9bec6', '#a4a9b1', '#f4f8fc'], ['#1f2227', '#2b2f36', '#f4f8fc'], ['#b7a6d9', '#a594c8', '#f4f8fc'], ['#d9a441', '#c79232', '#3a2f22'], ['#ff6a1f', '#e65a12', '#f4f8fc']],   // 주황(12-06 사용자 요청, 기본 비니와 같은 색)
       build(g, t) {
         torso(g, t); put(mat.top2, CYL, [0, -0.32, 0], [0.176, 0.075, 0.232], null, g);         // 밑단 시보리
         put(mat.top2, SPH, [0.175, -0.17, 0], [0.07, 0.1, 0.18], null, g);                     // 캥거루 주머니
@@ -1702,8 +1702,8 @@ OUTFIT.goggles.push({ id: 'none', name: '고글 벗기', colors: [] });
 OUTFIT.neck.push({ id: 'none', name: '넥워머 벗기', colors: [] });
 OUTFIT.board = [{ id: 'board', name: '스노보드', colors: [['#ff5a36', '#10263a'], ['#1f2227', '#ff5a36'], ['#d63a3a', '#f4f8fc'], ['#2f64c8', '#f4f8fc']] }];   // [판, 줄] 주황·검정·빨강·파랑
 const OUTFIT_KEY = 'snowfolio-outfit';
-// 처음 들어온 방문자 기본 복장(2026-12-06 사용자 지정): 주황 비니, 흰·주황 고글, 회색 후드티, 검정 와이드핏, 주황 보드, 넥워머·배낭 없음
-const WEAR_DEF = { hat: ['beanie', 2], goggles: ['goggles', 2], neck: ['none', 0], top: ['hoodie', 0], bottom: ['wide', 2], bag: ['none', 0], board: ['board', 0] };
+// 처음 들어온 방문자 기본 복장(2026-12-06 사용자 지정, 같은 날 비니 버건디·후드티 주황으로 바꿈): 버건디 비니, 흰·주황 고글, 주황 후드티, 검정 와이드핏, 주황 보드, 넥워머·배낭 없음
+const WEAR_DEF = { hat: ['beanie', 4], goggles: ['goggles', 2], neck: ['none', 0], top: ['hoodie', 4], bottom: ['wide', 2], bag: ['none', 0], board: ['board', 0] };
 const WEAR = JSON.parse(JSON.stringify(WEAR_DEF));                   // 지금 입은 것: 부위 → [id, 색 번호]
 try { const s = JSON.parse(localStorage.getItem(OUTFIT_KEY) || 'null'); if (s) Object.keys(WEAR).forEach(k => { if (s[k] && OUTFIT[k].some(o => o.id === s[k][0])) WEAR[k] = [s[k][0], s[k][1] | 0]; }); } catch (e) {}
 const outfitItem = slot => OUTFIT[slot].find(o => o.id === WEAR[slot][0]) || OUTFIT[slot][0];
@@ -2932,9 +2932,68 @@ let WORLD_FILE = DEFAULT_WORLD;
 const r3 = v => Math.round(v * 1000) / 1000;
 function objLabel(o) { const w = WORKS[o.def.work]; return w ? w.title : o.def.file.replace(/^.*\//, '').replace(/\.glb$/i, ''); }
 function objRelabel(o) { const t = objLabel(o); o.item.el.querySelector('span').textContent = t; o.item.el.setAttribute('aria-label', t + ' (Enter)'); }
+/* 스케치업 모델(SimLab glTF 내보내기) 재질 보정, 12-06.
+   스케치업 재질은 색·텍스처뿐이라 내보내기가 모든 재질에 광택 기본값(스펙큘러·글로시니스 0.5, 색 섞인 반사)을 넣는다 → 탁하고 어둡게 보임.
+   색·텍스처만 살려 MeshStandardMaterial로 바꾸고, 이름에 metal이 들어간 재질만 금속(반짝임), 나머지는 금속 0. Blender 모델은 손대지 않는다. */
+function fixSketchupMats(root) {
+  const done = new Map();
+  root.traverse(m => {
+    if (!m.isMesh) return;
+    const a = m.material;
+    if (!done.has(a)) {
+      const metal = /metal/i.test(a.name || '');
+      done.set(a, new THREE.MeshStandardMaterial({ name: a.name, color: a.color.clone(), map: a.map || null, side: a.side,
+        transparent: a.transparent, opacity: a.opacity, alphaTest: a.alphaTest,
+        metalness: metal ? 1 : 0, roughness: metal ? 0.32 : 0.55 }));
+      a.dispose();
+    }
+    m.material = done.get(a);
+  });
+}
+/* 드론(world.json "drone": { "props": ["날개 메시 이름", ...] }): 프로펠러가 빠르게 돌고, 제자리에서 둥둥 떠 흔들린다.
+   스케치업 컴포넌트 이름은 내보내면 사라지고 메시 이름(3DGeom-번호, 같은 모양이면 _1·_2가 붙음)만 남는다.
+   날개 메시를 부모의 부모(프로펠러 하나 = 날개 2장 묶음)별로 모아, 묶음 가운데에 회전축(모델 위쪽 방향)을 세운다.
+   UDMC는 날개가 두 종류(정·역회전용, 대각선끼리 같음): 목록 순서로 짝수 번째 이름 = 정방향, 홀수 번째 = 역방향으로 돈다.
+   스케치업에서 다시 내보내 메시 이름이 바뀌면 props 값을 고친다. */
+function setupDrone(o, root) {
+  let names = o.def.drone.props || [];
+  if (!Array.isArray(names)) names = [names];
+  const groups = new Map();
+  root.updateMatrixWorld(true);
+  root.traverse(m => {
+    if (!m.isMesh) return;
+    const k = names.findIndex(n => n && (m.name === n || m.name.startsWith(n + '_')));
+    const g = k < 0 ? null : (m.parent && m.parent.parent) || m.parent;
+    if (g && g !== root) groups.set(g, k % 2 ? -1 : 1);
+  });
+  const inv = new THREE.Matrix4(), up = v3(0, 1, 0).transformDirection(root.matrixWorld);
+  o.props = [...groups].map(([g, dir]) => {
+    const par = g.parent, c = new THREE.Box3().setFromObject(g).getCenter(v3(0, 0, 0));
+    inv.copy(par.matrixWorld).invert();
+    const pivot = new THREE.Object3D(); par.add(pivot); pivot.position.copy(c).applyMatrix4(inv); pivot.updateMatrixWorld(true);
+    pivot.attach(g);
+    return { pivot, axis: up.clone().transformDirection(inv), dir, a: Math.random() * 6 };
+  });
+  if (!o.props.length) console.warn('[models] 드론 프로펠러를 못 찾음(props 이름 확인):', o.def.file, names);
+}
+/* world.json "recolor": { "재질 이름": "#색" }: 그 재질 색을 바꾸고 같은 색으로 살짝 스스로 빛나게 해(밝은 눈밭에서도 또렷하게) 포인트 색을 진하게 한다. 12-06 드론 주황. */
+function recolorMats(root, map) {
+  const seen = new Set();
+  root.traverse(m => {
+    if (!m.isMesh || seen.has(m.material)) return;
+    const a = m.material, hex = map[a.name]; seen.add(a);
+    if (!hex) return;
+    a.color.copy(C(hex)); if (a.emissive) { a.emissive.copy(C(hex)).multiplyScalar(0.35); } a.roughness = Math.min(a.roughness, 0.45); a.needsUpdate = true;
+  });
+}
+const dQ = new THREE.Quaternion();
 function spawnObj(d, url) {                                          // url: 편집 모드에서 파일을 골라 바로 띄울 때(blob 주소)
   const def = { file: d.file, work: d.work || '', rot: (d.rot || [0, 0, 0]).slice(), scale: (d.scale || [1, 1, 1]).slice() };
-  const o = { def, base: v3(d.pos[0], d.pos[1], d.pos[2]), top: 1, pop: 0, root: null, mixer: null };
+  if (d.drone) def.drone = Object.assign({}, d.drone);
+  if (d.recolor) def.recolor = Object.assign({}, d.recolor);
+  // "ground": 숫자가 있으면 pos의 y 대신 그 자리 땅 위 높이로 놓는다(손으로 world.json에 처음 넣을 때 편함). 편집 모드에서 저장하면 보통 y로 바뀜.
+  const y0 = d.ground != null ? H(d.pos[0], d.pos[2]) + d.ground : d.pos[1];
+  const o = { def, base: v3(d.pos[0], y0, d.pos[2]), top: 1, pop: 0, root: null, mixer: null };
   OBJS.push(o);
   o.item = addInteract({ label: '', pos: v3(0, 0, 0),
     near: () => Math.hypot(P.pos.x - o.base.x, P.pos.z - o.base.z) < 9,
@@ -2944,8 +3003,11 @@ function spawnObj(d, url) {                                          // url: 편
   gltfLoader.load(url || def.file, gltf => {
     if (o.dead) return;
     const root = gltf.scene; root.userData.obj = o;
+    if (/simlab|sketchup/i.test((gltf.asset && gltf.asset.generator) || '')) fixSketchupMats(root);
+    if (def.recolor) recolorMats(root, def.recolor);
     root.traverse(m => { if (m.isMesh) { m.castShadow = true; if (!modelMats.includes(m.material)) { modelMats.push(m.material); applyModelEnv(m.material); } } });
     o.root = root; objSync(o); scene.add(root); root.updateMatrixWorld(true);
+    if (def.drone) setupDrone(o, root);
     const bb = new THREE.Box3().setFromObject(root); o.top = (bb.max.y - o.base.y) / (def.scale[1] || 1);   // 아이콘 높이용: 원점에서 모델 꼭대기까지(크기 1 기준)
     if (gltf.animations.length) { o.mixer = new THREE.AnimationMixer(root); gltf.animations.forEach(a => o.mixer.clipAction(a).play()); }
     if (EDIT.pending === o) editSelect(o);
@@ -2955,11 +3017,19 @@ function spawnObj(d, url) {                                          // url: 편
 function objSync(o) { if (!o.root) return; o.root.position.copy(o.base); o.root.rotation.set(o.def.rot[0], o.def.rot[1], o.def.rot[2]); o.root.scale.set(o.def.scale[0], o.def.scale[1], o.def.scale[2]); }
 function removeObj(o) { o.dead = true; if (o.root) scene.remove(o.root); OBJS.splice(OBJS.indexOf(o), 1); removeInteract(o.item); }
 function loadWorld(w) { OBJS.slice().forEach(removeObj); ((w && w.objects) || []).forEach(d => spawnObj(d)); }
-function worldData() { return { objects: OBJS.map(o => ({ file: o.def.file, work: o.def.work, pos: [o.base.x, o.base.y, o.base.z].map(r3), rot: o.def.rot.map(v => Math.round(v * 10000) / 10000), scale: o.def.scale.map(r3) })) }; }
+function worldData() { return { objects: OBJS.map(o => Object.assign({ file: o.def.file, work: o.def.work, pos: [o.base.x, o.base.y, o.base.z].map(r3), rot: o.def.rot.map(v => Math.round(v * 10000) / 10000), scale: o.def.scale.map(r3) }, o.def.drone ? { drone: o.def.drone } : {}, o.def.recolor ? { recolor: o.def.recolor } : {})) }; }
 {
   let draft = null;
   if (EDIT_ALLOWED) try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) {}
-  const go = w => { WORLD_FILE = w; loadWorld(draft || w); if (draft && EDIT.on) editStatus('저장하지 않은 편집을 이어서 불러왔어요.'); editList(); };
+  // 임시 저장본은 { base: 그때의 world.json 내용, world: 편집한 배치 }. world.json이 그 뒤에 바뀌었으면(새 오브젝트 추가 등) 임시본을 버리고 새 파일을 쓴다(12-06).
+  const go = w => {
+    WORLD_FILE = w;
+    const base = JSON.stringify(w), stale = draft && draft.base !== base;
+    if (stale) { draft = null; try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+    loadWorld(draft ? draft.world : w); editList();
+    if (stale && EDIT.on) editStatus('world.json이 바뀌어서 예전 임시 저장본은 버리고 새 world.json을 불러왔어요.');
+    else if (draft && EDIT.on) editStatus('저장하지 않은 편집을 이어서 불러왔어요.');
+  };
   fetch('world.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(go)
     .catch(e => { console.warn('[world] world.json 불러오기 실패, 기본 배치 사용:', e); go(DEFAULT_WORLD); });
 }
@@ -3060,8 +3130,18 @@ function updateModels(dt) {
     if (!o.root) continue;
     if (o.mixer) o.mixer.update(dt);
     if (o.pop > 0) o.pop = Math.max(0, o.pop - dt * 1.6);
-    const bob = EDIT.on ? 0 : Math.sin(time * 1.3) * 0.15 + (o.pop > 0 ? Math.sin((1 - o.pop) * Math.PI) * 1.2 : 0);
-    if (!(EDIT.sel === o && EDIT.tc && EDIT.tc.dragging)) o.root.position.set(o.base.x, o.base.y + bob, o.base.z);
+    const dr = o.def.drone, pop = o.pop > 0 ? Math.sin((1 - o.pop) * Math.PI) * 1.2 : 0;
+    // 드론: 두 박자가 섞인 느린 오르내림(약 ±0.3m) + 살짝 기울며 흔들림. 다른 오브젝트는 ±0.15m.
+    const bob = EDIT.on ? 0 : dr ? Math.sin(time * 1.1) * 0.22 + Math.sin(time * 2.7 + 1) * 0.08 + pop : Math.sin(time * 1.3) * 0.15 + pop;
+    const dragging = EDIT.sel === o && EDIT.tc && EDIT.tc.dragging;
+    if (!dragging) o.root.position.set(o.base.x, o.base.y + bob, o.base.z);
+    if (dr) {
+      if (o.props) for (const p of o.props) { p.a += dt * 38 * p.dir; p.pivot.quaternion.copy(dQ.setFromAxisAngle(p.axis, p.a)); }   // 초당 약 6바퀴
+      if (!dragging) {
+        const e = EDIT.on ? 0 : 1;
+        o.root.rotation.set(o.def.rot[0] + e * Math.sin(time * 0.9) * 0.04, o.def.rot[1] + e * Math.sin(time * 0.37) * 0.06, o.def.rot[2] + e * Math.sin(time * 0.77 + 2) * 0.045);
+      }
+    }
     o.item.pos.set(o.base.x, o.base.y + o.top * o.def.scale[1] + 1, o.base.z);   // 아이콘: 모델 꼭대기 위 1m
   }
 }
@@ -3076,7 +3156,7 @@ const editEl = $('edit'), eList = $('eList'), eProps = $('eProps'), eWork = $('e
 const eIn = {}; editEl.querySelectorAll('input[data-k]').forEach(i => eIn[i.dataset.k] = i);
 const eRay = new THREE.Raycaster(), eNdc = new THREE.Vector2(), eDir = new THREE.Vector3();
 function editStatus(t) { eStatusEl.textContent = t || ''; }
-function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(worldData())); } catch (e) {} }
+function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ base: JSON.stringify(WORLD_FILE), world: worldData() })); } catch (e) {} }
 function editInit() {
   if (EDIT.tc || !THREE.TransformControls) return;
   const tc = EDIT.tc = new THREE.TransformControls(camera, renderer.domElement);
@@ -3181,7 +3261,7 @@ function editSnap() {                                                 // 모델 
 }
 function editDup() {
   const o = EDIT.sel; if (!o) return;
-  const n = spawnObj({ file: o.def.file, work: o.def.work, pos: [o.base.x + 3, o.base.y, o.base.z + 3], rot: o.def.rot, scale: o.def.scale });
+  const n = spawnObj({ file: o.def.file, work: o.def.work, pos: [o.base.x + 3, o.base.y, o.base.z + 3], rot: o.def.rot, scale: o.def.scale, drone: o.def.drone, recolor: o.def.recolor });
   editList(); editSelect(n); saveDraft();
 }
 function editDel() {
