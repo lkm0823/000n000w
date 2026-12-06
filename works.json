@@ -23,12 +23,16 @@
   },
   {
     "id": "resence",
-    "title": "RE_SENCE",
+    "title": "RE:SENCE",
+    "subtitle": "SENSORY RECOVERY RESORT HOTEL",
     "category": "분야 입력",
-    "year": 2026,
+    "year": 2025,
+    "place": "강원특별자치도 강릉시 연곡면 해안로 1282",
     "role": "역할 입력",
-    "desc": "RE_SENCE 기둥 오브젝트에 연결된 자리 표시 작업입니다. 실제 작업 이미지와 설명이 오면 이 자리를 바꿉니다.",
-    "pages": ["works/test/01.svg", "works/test/02.svg", "works/test/03.svg", "works/test/04.svg", "works/test/05.svg", "works/test/06.svg", "works/test/07.svg", "works/test/08.svg"]
+    "desc": "현대사회는 디지털 과잉의 시대로, 다양한 디지털 기기가 일상에 깊숙이 자리 잡으면서 인간의 감각과 경험 방식이 변화하고 있다. 과거 오감을 통해 경험하고 기억했던 여행과 여가 활동은 점차 디지털 화면 중심의 경험으로 변화하며, 이는 감각 결핍과 심리적 스트레스로 이어진다. 자연 속에서 오감을 활용한 직접적인 체험은 스트레스 완화와 신체적·정신적 회복에 긍정적인 영향을 미친다. 이에 감각 회복 리조트는 단순한 숙박시설의 기능을 넘어 공간 자체를 오감으로 느끼고 경험할 수 있는 환경을 조성한다. 디지털 과부하로 인한 불안과 스트레스, 주의 산만을 완화하고, 무뎌진 감각을 일깨워 온전한 몰입과 휴식을 경험할 수 있는 공간을 제안한다.",
+    "pages": ["works/resence/01.jpg", "works/resence/02.jpg", "works/resence/03.jpg", "works/resence/04.jpg", "works/resence/05.jpg", "works/resence/06.jpg", "works/resence/07.jpg", "works/resence/08.jpg", "works/resence/09.jpg", "works/resence/10.jpg", "works/resence/11.jpg"],
+    "full": ["works/resence/full/01.jpg", "works/resence/full/02.jpg", "works/resence/full/03.jpg", "works/resence/full/04.jpg", "works/resence/full/05.jpg", "works/resence/full/06.jpg", "works/resence/full/07.jpg", "works/resence/full/08.jpg", "works/resence/full/09.jpg", "works/resence/full/10.jpg", "works/resence/full/11.jpg"],
+    "thumbs": ["works/resence/thumb/01.jpg", "works/resence/thumb/02.jpg", "works/resence/thumb/03.jpg", "works/resence/thumb/04.jpg", "works/resence/thumb/05.jpg", "works/resence/thumb/06.jpg", "works/resence/thumb/07.jpg", "works/resence/thumb/08.jpg", "works/resence/thumb/09.jpg", "works/resence/thumb/10.jpg", "works/resence/thumb/11.jpg"]
   },
   {
     "id": "bam",
