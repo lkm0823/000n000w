@@ -2950,6 +2950,29 @@ function fixSketchupMats(root) {
     m.material = done.get(a);
   });
 }
+/* 부품 하나(g)를 제자리에서 돌리기: g의 부모 안, g 가운데에 축(모델 위쪽 방향)을 세운 빈 그룹(pivot)을 넣고 g를 옮겨 단다.
+   updateModels()가 매 프레임 pivot을 w(rad/s)로 돌린다. 드론 프로펠러와 "spin" 오브젝트가 같이 쓴다. */
+function addSpinner(o, root, g, w, a0) {
+  const par = g.parent, inv = new THREE.Matrix4().copy(par.matrixWorld).invert();
+  const up = v3(0, 1, 0).transformDirection(root.matrixWorld), c = new THREE.Box3().setFromObject(g).getCenter(v3(0, 0, 0));
+  const pivot = new THREE.Object3D(); par.add(pivot); pivot.position.copy(c).applyMatrix4(inv); pivot.updateMatrixWorld(true);
+  pivot.attach(g);
+  (o.spins || (o.spins = [])).push({ pivot, axis: up.transformDirection(inv), w, a: a0 || 0 });
+}
+/* world.json "spin": { "meshes": ["메시 이름", ...](없으면 모든 메시), "speed": rad/s(기본 0.5), "random": true/false }
+   메시마다 제자리에서 돈다. 12-06 RE_SENCE 기둥 4개(3DGeom-1~4, 메시 하나 = 기둥 하나).
+   random: 부품마다 도는 방향이 섞이고(순서대로 번갈아 + 섞기라 양쪽 방향이 꼭 같이 있음) 빠르기가 느린 두 물결로 불규칙하게 바뀐다(speed의 약 0.2~1.8배, 멈추거나 거꾸로 돌지는 않음). */
+function setupSpin(o, root) {
+  const s = o.def.spin, names = s.meshes ? [].concat(s.meshes) : null, list = [], sp = s.speed != null ? s.speed : 0.5;
+  root.updateMatrixWorld(true);
+  root.traverse(m => { if (m.isMesh && (!names || names.some(n => m.name === n || m.name.startsWith(n + '_')))) list.push(m); });
+  const dirs = list.map((m, i) => i % 2 ? -1 : 1).sort(() => Math.random() - 0.5);
+  list.forEach((m, i) => {
+    addSpinner(o, root, m, s.random ? sp * dirs[i] : sp, s.random ? Math.random() * 6.28 : 0);
+    if (s.random) o.spins[o.spins.length - 1].irr = [0.25 + Math.random() * 0.35, 0.6 + Math.random() * 0.6, Math.random() * 6.28, Math.random() * 6.28];
+  });
+  if (!list.length) console.warn('[models] 돌릴 메시를 못 찾음(spin.meshes 확인):', o.def.file, names);
+}
 /* 드론(world.json "drone": { "props": ["날개 메시 이름", ...] }): 프로펠러가 빠르게 돌고, 제자리에서 둥둥 떠 흔들린다.
    스케치업 컴포넌트 이름은 내보내면 사라지고 메시 이름(3DGeom-번호, 같은 모양이면 _1·_2가 붙음)만 남는다.
    날개 메시를 부모의 부모(프로펠러 하나 = 날개 2장 묶음)별로 모아, 묶음 가운데에 회전축(모델 위쪽 방향)을 세운다.
@@ -2966,31 +2989,28 @@ function setupDrone(o, root) {
     const g = k < 0 ? null : (m.parent && m.parent.parent) || m.parent;
     if (g && g !== root) groups.set(g, k % 2 ? -1 : 1);
   });
-  const inv = new THREE.Matrix4(), up = v3(0, 1, 0).transformDirection(root.matrixWorld);
-  o.props = [...groups].map(([g, dir]) => {
-    const par = g.parent, c = new THREE.Box3().setFromObject(g).getCenter(v3(0, 0, 0));
-    inv.copy(par.matrixWorld).invert();
-    const pivot = new THREE.Object3D(); par.add(pivot); pivot.position.copy(c).applyMatrix4(inv); pivot.updateMatrixWorld(true);
-    pivot.attach(g);
-    return { pivot, axis: up.clone().transformDirection(inv), dir, a: Math.random() * 6 };
-  });
-  if (!o.props.length) console.warn('[models] 드론 프로펠러를 못 찾음(props 이름 확인):', o.def.file, names);
+  groups.forEach((dir, g) => addSpinner(o, root, g, 38 * dir, Math.random() * 6));   // 초당 약 6바퀴
+  if (!groups.size) console.warn('[models] 드론 프로펠러를 못 찾음(props 이름 확인):', o.def.file, names);
 }
-/* world.json "recolor": { "재질 이름": "#색" }: 그 재질 색을 바꾸고 같은 색으로 살짝 스스로 빛나게 해(밝은 눈밭에서도 또렷하게) 포인트 색을 진하게 한다. 12-06 드론 주황. */
+/* world.json "recolor": { "재질 이름": "#색" 또는 { "color": "#색", "glow": 0~1 } }: 그 재질 색을 바꾼다.
+   "#색"만 쓰면 같은 색으로 0.35만큼 스스로 빛나고 광택도 조금 올린다(밝은 눈밭에서도 또렷한 포인트, 12-06 드론 주황).
+   glow 0이면 색만 바꾼다(텍스처가 있으면 텍스처에 곱해짐, 12-06 RE_SENCE 인조석을 따뜻한 회색으로). */
 function recolorMats(root, map) {
   const seen = new Set();
   root.traverse(m => {
     if (!m.isMesh || seen.has(m.material)) return;
-    const a = m.material, hex = map[a.name]; seen.add(a);
-    if (!hex) return;
-    a.color.copy(C(hex)); if (a.emissive) { a.emissive.copy(C(hex)).multiplyScalar(0.35); } a.roughness = Math.min(a.roughness, 0.45); a.needsUpdate = true;
+    const a = m.material, v = map[a.name]; seen.add(a);
+    if (!v) return;
+    const hex = typeof v === 'string' ? v : v.color, glow = typeof v === 'string' ? 0.35 : (v.glow || 0);
+    if (hex) a.color.copy(C(hex));
+    if (hex && glow > 0) { if (a.emissive) a.emissive.copy(C(hex)).multiplyScalar(glow); a.roughness = Math.min(a.roughness, 0.45); }
+    a.needsUpdate = true;
   });
 }
-const dQ = new THREE.Quaternion();
+const dQ = new THREE.Quaternion(), OBJ_EXTRA = ['drone', 'recolor', 'spin'];   // world.json 항목 중 그대로 이어 쓰는 선택 항목
 function spawnObj(d, url) {                                          // url: 편집 모드에서 파일을 골라 바로 띄울 때(blob 주소)
   const def = { file: d.file, work: d.work || '', rot: (d.rot || [0, 0, 0]).slice(), scale: (d.scale || [1, 1, 1]).slice() };
-  if (d.drone) def.drone = Object.assign({}, d.drone);
-  if (d.recolor) def.recolor = Object.assign({}, d.recolor);
+  OBJ_EXTRA.forEach(k => { if (d[k]) def[k] = JSON.parse(JSON.stringify(d[k])); });   // drone·recolor·spin 같은 선택 항목
   // "ground": 숫자가 있으면 pos의 y 대신 그 자리 땅 위 높이로 놓는다(손으로 world.json에 처음 넣을 때 편함). 편집 모드에서 저장하면 보통 y로 바뀜.
   const y0 = d.ground != null ? H(d.pos[0], d.pos[2]) + d.ground : d.pos[1];
   const o = { def, base: v3(d.pos[0], y0, d.pos[2]), top: 1, pop: 0, root: null, mixer: null };
@@ -3008,6 +3028,7 @@ function spawnObj(d, url) {                                          // url: 편
     root.traverse(m => { if (m.isMesh) { m.castShadow = true; if (!modelMats.includes(m.material)) { modelMats.push(m.material); applyModelEnv(m.material); } } });
     o.root = root; objSync(o); scene.add(root); root.updateMatrixWorld(true);
     if (def.drone) setupDrone(o, root);
+    if (def.spin) setupSpin(o, root);
     const bb = new THREE.Box3().setFromObject(root); o.top = (bb.max.y - o.base.y) / (def.scale[1] || 1);   // 아이콘 높이용: 원점에서 모델 꼭대기까지(크기 1 기준)
     if (gltf.animations.length) { o.mixer = new THREE.AnimationMixer(root); gltf.animations.forEach(a => o.mixer.clipAction(a).play()); }
     if (EDIT.pending === o) editSelect(o);
@@ -3017,7 +3038,8 @@ function spawnObj(d, url) {                                          // url: 편
 function objSync(o) { if (!o.root) return; o.root.position.copy(o.base); o.root.rotation.set(o.def.rot[0], o.def.rot[1], o.def.rot[2]); o.root.scale.set(o.def.scale[0], o.def.scale[1], o.def.scale[2]); }
 function removeObj(o) { o.dead = true; if (o.root) scene.remove(o.root); OBJS.splice(OBJS.indexOf(o), 1); removeInteract(o.item); }
 function loadWorld(w) { OBJS.slice().forEach(removeObj); ((w && w.objects) || []).forEach(d => spawnObj(d)); }
-function worldData() { return { objects: OBJS.map(o => Object.assign({ file: o.def.file, work: o.def.work, pos: [o.base.x, o.base.y, o.base.z].map(r3), rot: o.def.rot.map(v => Math.round(v * 10000) / 10000), scale: o.def.scale.map(r3) }, o.def.drone ? { drone: o.def.drone } : {}, o.def.recolor ? { recolor: o.def.recolor } : {})) }; }
+function worldData() { return { objects: OBJS.map(o => Object.assign({ file: o.def.file, work: o.def.work, pos: [o.base.x, o.base.y, o.base.z].map(r3), rot: o.def.rot.map(v => Math.round(v * 10000) / 10000), scale: o.def.scale.map(r3) }, objExtra(o.def))) }; }
+function objExtra(def) { const x = {}; OBJ_EXTRA.forEach(k => { if (def[k]) x[k] = def[k]; }); return x; }
 {
   let draft = null;
   if (EDIT_ALLOWED) try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) {}
@@ -3135,8 +3157,11 @@ function updateModels(dt) {
     const bob = EDIT.on ? 0 : dr ? Math.sin(time * 1.1) * 0.22 + Math.sin(time * 2.7 + 1) * 0.08 + pop : Math.sin(time * 1.3) * 0.15 + pop;
     const dragging = EDIT.sel === o && EDIT.tc && EDIT.tc.dragging;
     if (!dragging) o.root.position.set(o.base.x, o.base.y + bob, o.base.z);
+    if (o.spins) for (const p of o.spins) {                           // 드론 프로펠러, spin 부품
+      const r = p.irr ? 1 + 0.5 * Math.sin(time * p.irr[0] + p.irr[2]) + 0.3 * Math.sin(time * p.irr[1] + p.irr[3]) : 1;   // 불규칙: 0.2~1.8배
+      p.a += dt * p.w * r; p.pivot.quaternion.copy(dQ.setFromAxisAngle(p.axis, p.a));
+    }
     if (dr) {
-      if (o.props) for (const p of o.props) { p.a += dt * 38 * p.dir; p.pivot.quaternion.copy(dQ.setFromAxisAngle(p.axis, p.a)); }   // 초당 약 6바퀴
       if (!dragging) {
         const e = EDIT.on ? 0 : 1;
         o.root.rotation.set(o.def.rot[0] + e * Math.sin(time * 0.9) * 0.04, o.def.rot[1] + e * Math.sin(time * 0.37) * 0.06, o.def.rot[2] + e * Math.sin(time * 0.77 + 2) * 0.045);
@@ -3261,7 +3286,7 @@ function editSnap() {                                                 // 모델 
 }
 function editDup() {
   const o = EDIT.sel; if (!o) return;
-  const n = spawnObj({ file: o.def.file, work: o.def.work, pos: [o.base.x + 3, o.base.y, o.base.z + 3], rot: o.def.rot, scale: o.def.scale, drone: o.def.drone, recolor: o.def.recolor });
+  const n = spawnObj({ file: o.def.file, work: o.def.work, pos: [o.base.x + 3, o.base.y, o.base.z + 3], rot: o.def.rot, scale: o.def.scale, ...objExtra(o.def) });
   editList(); editSelect(n); saveDraft();
 }
 function editDel() {
