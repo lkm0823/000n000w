@@ -2,11 +2,14 @@
   {
     "id": "test",
     "title": "0To1",
-    "category": "인테리어",
+    "subtitle": "SNOWBOARD WEAR",
+    "category": "분야 입력",
     "year": 2026,
-    "role": "공간 기획 · 설계 · 시각화",
-    "desc": "상세 뷰어 시험용 자리 표시 작업입니다. 실제 작업 이미지와 설명이 오면 이 자리를 바꿉니다. 작업의 배경, 공간 콘셉트, 주요 디자인 결정을 두세 문장으로 적는 칸입니다.",
-    "pages": ["works/test/01.svg", "works/test/02.svg", "works/test/03.svg", "works/test/04.svg", "works/test/05.svg", "works/test/06.svg", "works/test/07.svg", "works/test/08.svg"]
+    "role": "역할 입력",
+    "desc": "스노우보드를 기반으로 한 의류 브랜드를 기획하며, 아이덴티티와 스토리를 구축하고 로고·심볼·디자인 가이드라인을 포함한 브랜드 시스템을 제작한다. 이를 바탕으로 스노우보드 웨어와 일상복을 아우르는 아우터·하의 셋업 2~3벌을 제안하며, CLO 3D 의류 모델링 프로그램을 통해 디테일과 소재감을 구현한다. 이 프로젝트는 내가 가장 좋아하는 것에서 출발해, 새로운 시도와 확장으로 이어진 작업이다. 나의 취미이자 삶의 일부인 ‘스노우보드’를 출발점으로 삼아, 스노우보드 웨어 브랜드 기획부터 의류 디자인, 그리고 웹사이트 구축까지 하나의 패션 브랜드를 만드는 전 과정을 담았다. 이에 따라 스노우보드 웨어라는 하나의 장르에만 국한되지 않고, 스노우보드를 타는 환경은 물론 일상과 다양한 라이프스타일 공간에서도 자연스럽게 착용할 수 있는 패션 브랜드를 만들어내는 것을 목표로 삼았다. 또한, 이런 가치를 브랜드의 정체성과 철학으로 가져가 더욱 확고한 브랜드 이미지를 만들고자 한다. 이를 통해 슬로프 위에서의 경험뿐만 아니라 도시와 일상 속에서도 이어지는 새로운 착용 방식을 제안하고, 스노우보드라는 문화가 가진 자유로운 감각을 보다 넓은 영역으로 확장하고자 한다.",
+    "pages": ["works/0to1/01.jpg", "works/0to1/02.jpg", "works/0to1/03.jpg", "works/0to1/04.jpg", "works/0to1/05.jpg", "works/0to1/06.jpg", "works/0to1/07.jpg", "works/0to1/08.jpg", "works/0to1/09.jpg", "works/0to1/10.jpg", "works/0to1/11.jpg"],
+    "full": ["works/0to1/full/01.jpg", "works/0to1/full/02.jpg", "works/0to1/full/03.jpg", "works/0to1/full/04.jpg", "works/0to1/full/05.jpg", "works/0to1/full/06.jpg", "works/0to1/full/07.jpg", "works/0to1/full/08.jpg", "works/0to1/full/09.jpg", "works/0to1/full/10.jpg", "works/0to1/full/11.jpg"],
+    "thumbs": ["works/0to1/thumb/01.jpg", "works/0to1/thumb/02.jpg", "works/0to1/thumb/03.jpg", "works/0to1/thumb/04.jpg", "works/0to1/thumb/05.jpg", "works/0to1/thumb/06.jpg", "works/0to1/thumb/07.jpg", "works/0to1/thumb/08.jpg", "works/0to1/thumb/09.jpg", "works/0to1/thumb/10.jpg", "works/0to1/thumb/11.jpg"]
   },
   {
     "id": "udmc",
