@@ -2914,7 +2914,7 @@ function introAfter(dt) {
    12-06: 직접 그린 하늘 셰이더를 PMREM fromScene으로 구운 방식은 검게 나왔고(r128 RGBE 출력 인코딩 미적용으로 추정), 매트캡은 매트해 보여 둘 다 버림. */
 const modelMats = [];
 let MODEL_ENV = null;
-function applyModelEnv(mat) { if (!MODEL_ENV) return; mat.envMap = MODEL_ENV; mat.envMapIntensity = 1; mat.needsUpdate = true; }
+function applyModelEnv(mat) { if (!MODEL_ENV) return; mat.envMap = MODEL_ENV; mat.envMapIntensity = mat.userData.envI || 1; mat.needsUpdate = true; }
 if (THREE.EXRLoader) {
   new THREE.EXRLoader().setDataType(THREE.UnsignedByteType).load('env/forest.exr', tex => {
     const pm = new THREE.PMREMGenerator(renderer);
@@ -3108,6 +3108,23 @@ function setupDrone(o, root) {
 /* world.json "recolor": { "재질 이름": "#색" 또는 { "color": "#색", "glow": 0~1 } }: 그 재질 색을 바꾼다.
    "#색"만 쓰면 같은 색으로 0.35만큼 스스로 빛나고 광택도 조금 올린다(밝은 눈밭에서도 또렷한 포인트, 12-06 드론 주황).
    glow 0이면 색만 바꾼다(텍스처가 있으면 텍스처에 곱해짐, 12-06 RE_SENCE 인조석을 따뜻한 회색으로). */
+/* world.json "glass": [재질 이름…] — 더 투명하고 반짝이는 유리(12-07 RICK OWENS).
+   반투명 재질은 반사도 불투명도만큼 옅어져서, 유리 자체는 거의 투명(0.06)하게 두고 같은 모양의 '반사 껍질'을 겹친다:
+   검은 금속(색 0, metalness 1, 거칠기 0.04) + HDRI 반사를 가산 혼합 → 바탕은 그대로 비치고 하늘·빛 반사만 더해져 반짝인다. 그림자도 안 드리움. */
+function glassMats(root, names) {
+  names = [].concat(names); const shine = {}, meshes = [];
+  root.traverse(m => { if (m.isMesh && names.includes(m.material.name)) meshes.push(m); });
+  meshes.forEach(m => {
+    const a = m.material;
+    a.transparent = true; a.opacity = 0.06; a.depthWrite = false; a.roughness = 0.05; a.metalness = 0; a.color.lerp(new THREE.Color(1, 1, 1), 0.5); a.needsUpdate = true;
+    m.castShadow = false;
+    const s = shine[a.uuid] || (shine[a.uuid] = new THREE.MeshStandardMaterial({ name: a.name + ' (반사)', color: 0x000000, metalness: 1, roughness: 0.04,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: a.side }));
+    const k = new THREE.Mesh(m.geometry, s); k.renderOrder = 1; k.castShadow = false; m.add(k);
+    if (!modelMats.includes(s)) { s.userData.envI = 1.6; modelMats.push(s); applyModelEnv(s); }
+  });
+  if (!meshes.length) console.warn('[models] glass: 유리 재질을 못 찾음:', names);
+}
 function recolorMats(root, map) {
   const seen = new Set();
   root.traverse(m => {
@@ -3201,7 +3218,7 @@ function updateReact(o, dt) {
   }
 }
 // world.json 항목 중 그대로 이어 쓰는 선택 항목. turn: 전체가 제자리에서 도는 빠르기(rad/s), hover: 전체가 위아래로 떠다니는 높이(±m, 기본 흔들림 0.15 대신)
-const dQ = new THREE.Quaternion(), OBJ_EXTRA = ['drone', 'recolor', 'spin', 'react', 'turn', 'hover'];
+const dQ = new THREE.Quaternion(), wobQ = new THREE.Quaternion(), OBJ_EXTRA = ['drone', 'recolor', 'spin', 'react', 'turn', 'hover', 'wobble', 'glass'];
 function spawnObj(d, url) {                                          // url: 편집 모드에서 파일을 골라 바로 띄울 때(blob 주소)
   const def = { file: d.file, work: d.work || '', rot: (d.rot || [0, 0, 0]).slice(), scale: (d.scale || [1, 1, 1]).slice() };
   OBJ_EXTRA.forEach(k => { if (d[k]) def[k] = JSON.parse(JSON.stringify(d[k])); });   // drone·recolor·spin 같은 선택 항목
@@ -3220,6 +3237,7 @@ function spawnObj(d, url) {                                          // url: 편
     if (/simlab|sketchup/i.test((gltf.asset && gltf.asset.generator) || '')) fixSketchupMats(root);
     if (def.recolor) recolorMats(root, def.recolor);
     root.traverse(m => { if (m.isMesh) { m.castShadow = true; if (!modelMats.includes(m.material)) { modelMats.push(m.material); applyModelEnv(m.material); } } });
+    if (def.glass) glassMats(root, def.glass);   // 위 traverse 뒤라야 유리 그림자 끔이 유지됨
     o.root = root; objSync(o); scene.add(root); root.updateMatrixWorld(true);
     if (def.drone) setupDrone(o, root);
     if (def.spin) setupSpin(o, root);
@@ -3357,6 +3375,14 @@ function updateModels(dt) {
     if (o.def.turn && !dr && !dragging) {
       if (!EDIT.on) o.turnA = ((o.turnA || 0) + dt * o.def.turn) % (Math.PI * 2);
       o.root.rotation.set(o.def.rot[0], o.def.rot[1] + (EDIT.on ? 0 : o.turnA || 0), o.def.rot[2]);
+      // wobble: 오뚝이처럼 바닥(원점)을 받침점으로 살짝씩 기울며 돈다(12-06 THE NORTH FACE). 값 = 최대 기울기(도).
+      // 기우는 방향이 천천히 돌고(세차), 기울기 크기는 두 박자로 출렁인다. 편집 모드에선 똑바로.
+      if (o.def.wobble && !EDIT.on) {
+        const A = o.def.wobble * Math.PI / 180, k = A * (0.55 + 0.3 * Math.sin(time * 1.25) + 0.15 * Math.sin(time * 2.9 + 0.7));
+        const az = time * 0.8 + 0.6 * Math.sin(time * 0.53);
+        wobQ.setFromAxisAngle(v3(Math.cos(az), 0, Math.sin(az)), k);
+        o.root.quaternion.premultiply(wobQ);
+      }
     }
     if (o.react) updateReact(o, dt);
     if (o.spins) for (const p of o.spins) {                           // 드론 프로펠러, spin 부품
