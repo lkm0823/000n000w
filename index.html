@@ -430,6 +430,10 @@
     </div>
     <div class="course"><button class="plain" id="goMain">메인 슬로프에서 출발</button><button class="plain" id="goPark">스노우 파크에서 출발</button></div>
     <hr>
+    <h2>오브젝트 수집</h2>
+    <p id="cInfo">지금까지 모은 오브젝트를 지우고 처음부터 다시 모읍니다.</p>
+    <div class="btns"><button class="plain" id="cReset">수집 초기화</button></div>
+    <hr>
     <h2>조작감 튜닝</h2>
     <p>슬라이더를 움직이며 타 보세요. 마음에 드는 값은 복사해서 알려 주시면 기본값으로 반영합니다.</p>
     <div id="rows"></div>
@@ -3652,6 +3656,20 @@ function setColl(open) {
   el.hidden = !open; $('objBtn').setAttribute('aria-expanded', String(open));
   if (open) $('collClose').focus();
 }
+// 설정 패널 "수집 초기화": 실수로 누르지 않게 두 번 눌러야 지운다(브라우저 확인 창은 쓰지 않음). 지우면 OBJECT가 0 / 7로.
+{
+  const b = $('cReset'), info = $('cInfo'); let armT = 0;
+  const label = () => { b.textContent = '수집 초기화'; b.style.color = ''; info.textContent = '모은 오브젝트 ' + COLL.found.size + ' / ' + Object.keys(WORKS).length + ' · 지우면 처음부터 다시 모읍니다.'; };
+  b.addEventListener('click', () => {
+    if (!armT) { armT = setTimeout(() => { armT = 0; label(); }, 3000); b.textContent = '한 번 더 누르면 지워져요'; b.style.color = 'var(--accent)'; return; }
+    clearTimeout(armT); armT = 0;
+    COLL.found.clear(); COLL.live = [];
+    try { localStorage.removeItem('snowfolio-found'); } catch (e) {}
+    label(); b.textContent = '초기화했어요';
+    setTimeout(label, 1500);
+  });
+  tuneBtn.addEventListener('click', label); $('mSet').addEventListener('click', label);
+}
 function collRender() {
   const grid = $('collGrid'), list = Object.values(WORKS);
   grid.textContent = ''; COLL.live = [];
@@ -3677,7 +3695,7 @@ function collRender() {
 // 수집한 카드는 움직이는 모습: 창이 열려 있는 동안 매 프레임(frame()에서 본 장면 그리기 전) 월드의 실제 모델을 잠깐 collScene으로 옮겨
 // 메인 캔버스 왼쪽 아래 귀퉁이에 찍고 카드 캔버스로 복사한다(같은 렌더러라 환경 반사 그대로, 게임이 멈춰도 updateModels가 돌아 애니메이션이 이어짐).
 // 그 귀퉁이는 바로 뒤 본 장면 그리기가 덮는다. 카메라는 모델 원점(o.base) 기준 고정 → 둥둥·회전·오뚝이·프로펠러가 그대로 보인다.
-const collVP = new THREE.Vector4(), collSC = new THREE.Vector4(), collCC = new THREE.Color();
+const collVP = new THREE.Vector4(), collSC = new THREE.Vector4(), collCC = new THREE.Color(), collBox = new THREE.Box3(), collV = new THREE.Vector3();
 function collLive() {
   if (!COLL.live || !COLL.live.length || $('coll').hidden) return;
   const pr = renderer.getPixelRatio(), cvH = renderer.domElement.height;
@@ -3689,8 +3707,13 @@ function collLive() {
     const w = Math.round(cv.clientWidth * pr), h = Math.round(cv.clientHeight * pr); if (!w || !h) continue;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     collCam.aspect = w / h; collCam.updateProjectionMatrix();
-    collCam.position.copy(o.base).add(L.im.c).addScaledVector(L.im.dir, L.im.d);
-    collCam.lookAt(L.im.c.x + o.base.x, L.im.c.y + o.base.y, L.im.c.z + o.base.z);
+    // 카메라는 지금 모델의 실제 중심을 따라간다(12-07: 0To1은 glb 애니메이션이 모양을 돌려 중심이 원점에서 벗어나 치우쳐 보였음).
+    // 중심 = 바운딩 박스 가운데 − 루트 위치(둥둥 오르내림은 빼지 않아 그대로 보임), 부드럽게 따라감. 거리는 지금까지 가장 큰 크기 기준이라 줌이 출렁이지 않음.
+    o.root.updateMatrixWorld(true); collBox.setFromObject(o.root); const off = collBox.getCenter(collV).sub(o.root.position);
+    if (L.off) L.off.lerp(off, 0.12); else L.off = off.clone();
+    L.d = Math.max(L.d || L.im.d, collBox.getSize(collV).length() / 2 / Math.sin(THREE.MathUtils.degToRad(collCam.fov / 2)) * 1.08);
+    collV.copy(o.base).add(L.off);
+    collCam.position.copy(collV).addScaledVector(L.im.dir, L.d); collCam.lookAt(collV);
     // 유리(world.json glass)는 흰 카드 위에선 반사가 안 보여 사라지므로, 찍는 동안만 옅은 회색 유리로
     if (!L.glass) { L.glass = []; const gn = [].concat(o.def.glass || []); o.root.traverse(m => { if (m.isMesh && gn.includes(m.material.name) && !L.glass.includes(m.material)) L.glass.push(m.material); }); }
     const gs = L.glass.map(a => [a.opacity, a.color.getHex()]); L.glass.forEach(a => { a.opacity = 0.22; a.color.set(0x8f9aa6); });
