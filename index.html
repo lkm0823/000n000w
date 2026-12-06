@@ -154,11 +154,13 @@
   .v-head > div { letter-spacing: -.05em; }
   .v-cat { display: none; }
   .v-title { margin: 0; font: 700 clamp(24px, 1.67vw, 32px)/1.15 var(--font-ui); letter-spacing: inherit; color: var(--accent); }
+  .v-title.ko { font-weight: 800; }
   .v-sub { margin: 0; font: 700 clamp(15px, 1.04vw, 20px)/1.2 var(--font-ui); color: var(--accent); }
   .v-sub:empty { display: none; }
   .v-sub::before { content: '['; } .v-sub::after { content: ']'; }
   .v-meta { margin: clamp(10px, .83vw, 16px) 0 0; font: 600 clamp(12.5px, .73vw, 14px)/1.3 var(--font-ui); color: #434343; }
-  .v-desc { margin: clamp(6px, .52vw, 10px) 0 0; max-width: min(64vw, 1240px); font: 500 clamp(12.5px, .73vw, 14px)/1.5 var(--font-ui); color: #434343; word-break: keep-all; }
+  .v-desc { margin: clamp(6px, .52vw, 10px) 0 0; max-width: min(64vw, 1240px); font: 500 clamp(12.5px, .73vw, 14px)/1.5 var(--font-ui); color: #434343; word-break: keep-all; white-space: pre-line; }   /* 설명 안의 
+ = 줄바꿈 */
   .v-meta:empty, .v-desc:empty { display: none; }
   /* 가운데 = 지금 페이지 한 장, 양옆 = 앞·뒤 페이지가 화면 끝에 잘려 흐릿하게(12-07 사용자 Figma: 1920에서 가운데 896×641, 사이 47, 아래 여백 68).
      크기는 남은 높이에 맞춰 vLayout()이 정한다. 넘기면 줄 전체가 미끄러진다. 아래 썸네일 줄은 디자인에서 빠짐. */
@@ -3295,6 +3297,7 @@ function openWork(id) {
   const w = WORKS[id]; if (!w || VIEW.open) return;
   VIEW.open = true; VIEW.w = w; running = false; Object.keys(keys).forEach(k => keys[k] = false);
   $('vCat').textContent = w.category || ''; $('vTitle').textContent = w.title;
+  $('vTitle').classList.toggle('ko', /[가-힣]/.test(w.title));        // 한글 제목은 ExtraBold(Figma, 12-07 밤을 드러내다)
   $('vSub').textContent = w.subtitle || '';                           // 대괄호는 CSS가 붙인다
   $('vMeta').textContent = [w.year, w.place].filter(Boolean).join(' · '); $('vDesc').textContent = w.desc || '';
   vTrack.textContent = '';

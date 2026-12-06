@@ -37,11 +37,15 @@
   {
     "id": "bam",
     "title": "밤을 드러내다",
+    "subtitle": "24H URBAN RECOVERY SPACE",
     "category": "분야 입력",
     "year": 2026,
+    "place": "서울특별시 중구 신당동 733",
     "role": "역할 입력",
-    "desc": "‘밤을 드러내다’ 조형 오브젝트에 연결된 자리 표시 작업입니다. 실제 작업 이미지와 설명이 오면 이 자리를 바꿉니다.",
-    "pages": ["works/test/01.svg", "works/test/02.svg", "works/test/03.svg", "works/test/04.svg", "works/test/05.svg", "works/test/06.svg", "works/test/07.svg", "works/test/08.svg"]
+    "desc": "“우리는 잠들지 않는 도시에서 살아간다”\n도시는 밤에도 멈추지 않는다. 늦은 시간까지 불이 켜진 사무실, 새벽까지 운행하는 물류, 밤새 환자를 돌보는 의료진, 새벽을 준비하는 서비스 종사자. 현대 도시의 많은 사람들은 밤에도 활동한다. 그러나 도시의 시간은 여전히 낮을 기준으로 설계되어 있다. 낮에는 수많은 활동 공간이 존재하지만, 밤이 되었을 때 사람들이 머무를 수 있는 공간은 제한적이다. 밤에 사람들은 과연 어디서 머무르고, 휴식을 취할 수 있을까?",
+    "pages": ["works/bam/01.jpg", "works/bam/02.jpg", "works/bam/03.jpg", "works/bam/04.jpg", "works/bam/05.jpg", "works/bam/06.jpg", "works/bam/07.jpg", "works/bam/08.jpg", "works/bam/09.jpg", "works/bam/10.jpg", "works/bam/11.jpg"],
+    "full": ["works/bam/full/01.jpg", "works/bam/full/02.jpg", "works/bam/full/03.jpg", "works/bam/full/04.jpg", "works/bam/full/05.jpg", "works/bam/full/06.jpg", "works/bam/full/07.jpg", "works/bam/full/08.jpg", "works/bam/full/09.jpg", "works/bam/full/10.jpg", "works/bam/full/11.jpg"],
+    "thumbs": ["works/bam/thumb/01.jpg", "works/bam/thumb/02.jpg", "works/bam/thumb/03.jpg", "works/bam/thumb/04.jpg", "works/bam/thumb/05.jpg", "works/bam/thumb/06.jpg", "works/bam/thumb/07.jpg", "works/bam/thumb/08.jpg", "works/bam/thumb/09.jpg", "works/bam/thumb/10.jpg", "works/bam/thumb/11.jpg"]
   },
   {
     "id": "sable",
