@@ -146,31 +146,42 @@
 
   /* 상세 뷰어: 작업물 오브젝트에서 Enter → 같은 페이지 위에 덮이는 창. 위 = 분야·제목·연도/역할·설명 + 닫기, 가운데 = 페이지 한 장 크게(양옆 넘기기),
      아래 = 쪽수 + 썸네일 줄. 이미지를 누르면 확대(끌어서 이동, 그냥 누르면 닫힘). 시험판: 디자인은 Figma 시안이 오면 맞춘다. */
-  .viewer { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(14px, 1.4vw, 24px); padding: var(--m); box-sizing: border-box; background: rgba(246,250,255,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-family: var(--font-ui); color: var(--ink); opacity: 0; transition: opacity .25s; }
+  .viewer { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: clamp(18px, 2.2vh, 32px); padding: var(--m); overflow: hidden; box-sizing: border-box; background: rgba(246,250,255,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-family: var(--font-ui); color: var(--ink); opacity: 0; transition: opacity .25s; }
   .viewer.show { opacity: 1; }
   .v-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
-  .v-cat { margin: 0 0 8px; font: 700 14px/1 var(--font-ui); color: var(--accent); }
-  .v-title { margin: 0; font: 900 clamp(28px, 2.5vw, 48px)/1.05 var(--font-ui); letter-spacing: -.05em; color: var(--accent); }
-  .v-meta { margin: 10px 0 0; font: 600 15px/1.4 var(--font-ui); color: var(--ink-soft); }
-  .v-desc { margin: 8px 0 0; max-width: 760px; font: 400 15px/1.65 var(--font-ui); }
-  .v-stage { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
-  .v-stage img { max-width: calc(100% - var(--btn) * 2 - 48px); max-height: 100%; object-fit: contain; background: #fff; box-shadow: 0 18px 50px rgba(16,38,58,.16); cursor: zoom-in; transition: opacity .2s; }
-  .v-stage img.ld { opacity: 0; }
-  .v-nav { position: absolute; top: 50%; transform: translateY(-50%); }
-  .v-nav.prev { left: 0; } .v-nav.next { right: 0; }
+  /* 위쪽 글(12-07 사용자 Figma): 제목 Bold 주황 / [부제] Bold 주황 / 연도 · 위치 SemiBold 회색 / 설명 Medium 회색, 모두 자간 −5%.
+     12-07 "이미지가 작다" → 1920에서 32·20·14·14(설명 줄 간격 1.5), 작은 화면에선 vw로 함께 줄어든다. 분야(category)·역할(role)은 디자인에 없어 숨김. */
+  .v-head > div { letter-spacing: -.05em; }
+  .v-cat { display: none; }
+  .v-title { margin: 0; font: 700 clamp(24px, 1.67vw, 32px)/1.15 var(--font-ui); letter-spacing: inherit; color: var(--accent); }
+  .v-sub { margin: 0; font: 700 clamp(15px, 1.04vw, 20px)/1.2 var(--font-ui); color: var(--accent); }
+  .v-sub:empty { display: none; }
+  .v-sub::before { content: '['; } .v-sub::after { content: ']'; }
+  .v-meta { margin: clamp(10px, .83vw, 16px) 0 0; font: 600 clamp(12.5px, .73vw, 14px)/1.3 var(--font-ui); color: #434343; }
+  .v-desc { margin: clamp(6px, .52vw, 10px) 0 0; max-width: min(64vw, 1240px); font: 500 clamp(12.5px, .73vw, 14px)/1.5 var(--font-ui); color: #434343; word-break: keep-all; }
+  .v-meta:empty, .v-desc:empty { display: none; }
+  /* 가운데 = 지금 페이지 한 장, 양옆 = 앞·뒤 페이지가 화면 끝에 잘려 흐릿하게(12-07 사용자 Figma: 1920에서 가운데 896×641, 사이 47, 아래 여백 68).
+     크기는 남은 높이에 맞춰 vLayout()이 정한다. 넘기면 줄 전체가 미끄러진다. 아래 썸네일 줄은 디자인에서 빠짐. */
+  .v-stage { position: relative; min-height: 0; margin: 0 calc(-1 * var(--m)) max(0px, calc(clamp(24px, 6.3vh, 68px) - var(--m))); }   /* 화면 양끝까지, 아래 여백은 1080에서 68 */
+  .v-track { position: absolute; left: 0; top: 0; height: 100%; transition: transform .45s cubic-bezier(.22,.7,.2,1); }
+  .v-slide { position: absolute; top: 0; padding: 0; border: 0; background: none; cursor: pointer; transition: filter .45s, opacity .45s; filter: blur(3px); opacity: .4; }
+  .v-slide.cur { filter: none; opacity: 1; cursor: zoom-in; }
+  .v-slide img { display: block; width: 100%; height: 100%; object-fit: contain; transition: opacity .25s; user-select: none; -webkit-user-drag: none; }
+  .v-slide img.ld { opacity: 0; }
+  .v-slide.cur img { filter: drop-shadow(0 18px 40px rgba(16,38,58,.16)); }
+  .v-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; }
+  .v-nav.prev { left: var(--m); } .v-nav.next { right: var(--m); }
   .v-nav:disabled { opacity: .3; cursor: default; background: rgba(255,255,255,.72); color: var(--accent); }
-  .v-foot { display: flex; align-items: center; gap: 18px; min-width: 0; }
-  .v-count { flex: 0 0 auto; min-width: 64px; font: 800 18px/1 var(--font-ui); color: var(--accent); font-variant-numeric: tabular-nums; }
-  .v-thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 4px; min-width: 0; }
-  .v-thumbs button { flex: 0 0 auto; width: clamp(80px, 5.8vw, 112px); aspect-ratio: 16 / 10; padding: 0; background: #fff; border: 1px solid var(--line); opacity: .55; cursor: pointer; transition: opacity .15s; }
-  .v-thumbs button:hover { opacity: .85; }
-  .v-thumbs button.on { opacity: 1; outline: 2px solid var(--accent); outline-offset: 1px; }
-  .v-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .v-zoom { position: fixed; inset: 0; z-index: 21; overflow: hidden; background: rgba(246,250,255,.98); cursor: zoom-out; touch-action: none; }
   .v-zoom.big { cursor: grab; }
   .v-zoom.drag { cursor: grabbing; }
+  .v-zoom .v-nav { z-index: 2; } .v-zoom .v-nav.prev { left: var(--m); } .v-zoom .v-nav.next { right: var(--m); }   /* 확대 보기에서도 넘기기 */
   .v-zoom img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; box-shadow: 0 18px 50px rgba(16,38,58,.16); user-select: none; -webkit-user-drag: none; }
-  @media (prefers-reduced-motion: reduce) { .viewer, .v-stage img { transition: none; } }
+  .vz-track { position: absolute; left: 0; top: 0; transition: transform .45s cubic-bezier(.22,.7,.2,1); }   /* 확대 보기도 페이지 줄이 미끄러진다 */
+  .v-zoom img.vz-page { object-fit: contain; box-shadow: none; filter: blur(3px); opacity: .4; cursor: pointer; transition: filter .45s, opacity .45s; }
+  .v-zoom img.vz-page.cur { z-index: 1; filter: none; opacity: 1; box-shadow: 0 18px 50px rgba(16,38,58,.16); cursor: inherit; }
+  .v-zoom.big img.vz-page:not(.cur) { opacity: 0; pointer-events: none; }   /* 휠로 키우면 양옆은 숨김 */
+  @media (prefers-reduced-motion: reduce) { .viewer, .v-track, .v-slide, .v-slide img, .vz-track, .vz-page { transition: none; } }
 
   /* 렌털숍 옷장: 왼쪽 패널(보더는 화면 오른쪽). 세트 3개 → 부위 탭 4개 → 옷 카드(이름 + 스타일 태그) + 색 칩 → 다 입었어요 */
   .wardrobe .hud { display: none; }
@@ -307,6 +318,7 @@
     <div>
       <p class="v-cat" id="vCat"></p>
       <h2 class="v-title" id="vTitle"></h2>
+      <p class="v-sub" id="vSub"></p>
       <p class="v-meta" id="vMeta"></p>
       <p class="v-desc" id="vDesc"></p>
     </div>
@@ -314,13 +326,9 @@
   </header>
   <div class="v-stage" id="vStage">
     <button class="ico v-nav prev" id="vPrev" aria-label="이전 페이지 (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-    <img id="vImg" alt="">
+    <div class="v-track" id="vTrack"></div>
     <button class="ico v-nav next" id="vNext" aria-label="다음 페이지 (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
   </div>
-  <footer class="v-foot">
-    <span class="v-count" id="vCount" aria-live="polite"></span>
-    <div class="v-thumbs" id="vThumbs"></div>
-  </footer>
 </div>
 <aside class="ward" id="ward" role="dialog" aria-modal="true" aria-labelledby="wardT" hidden>
   <p class="w-eyebrow">RENTAL · 보드 &amp; 웨어</p>
@@ -356,7 +364,10 @@
     <p>클릭 선택 · 기즈모 화살표·고리·상자를 끌어 바꾸기 · <kbd>Esc</kbd> 선택 해제</p>
   </details>
 </aside>
-<div class="v-zoom" id="vZoom" hidden><img id="vZoomImg" alt=""></div>
+<div class="v-zoom" id="vZoom" hidden><div class="vz-track" id="vzTrack"></div>
+  <button class="ico v-nav prev" id="vzPrev" aria-label="이전 페이지 (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+  <button class="ico v-nav next" id="vzNext" aria-label="다음 페이지 (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -3274,7 +3285,8 @@ function objExtra(def) { const x = {}; OBJ_EXTRA.forEach(k => { if (def[k]) x[k]
    openWork(id): 게임을 멈추고(시작 화면 없이) 뷰어를 연다. 닫으면 그 자리에서 이어 타고, 작업마다 마지막으로 본 페이지를 기억한다.
    이미지는 지금 페이지만 크게 불러오고 앞뒤 한 장씩 미리 받는다. 썸네일은 loading=lazy(실제 이미지가 오면 작은 썸네일 파일을 따로 두는 것을 검토). */
 const WORKS = {}, VIEW = { open: false, w: null, i: 0, last: {}, wheelT: 0 };
-const vEl = $('viewer'), vImg = $('vImg'), vThumbs = $('vThumbs'), vZoom = $('vZoom'), vZoomImg = $('vZoomImg');
+const vEl = $('viewer'), vStage = $('vStage'), vTrack = $('vTrack'), vZoom = $('vZoom');
+const V_ASPECT = 3508 / 2480, V_GAP = 47 / 896;                        // 페이지 칸 비율(A4 가로, 이미지는 contain), 사이 간격 = 칸 폭의 비율(Figma)
 fetch('works.json').then(r => r.json()).then(list => {
   list.forEach(w => WORKS[w.id] = w);
   OBJS.forEach(objRelabel); editWorks(); editList();                 // 아이콘 이름 = 작업명, 편집 패널의 작업 목록
@@ -3283,14 +3295,17 @@ function openWork(id) {
   const w = WORKS[id]; if (!w || VIEW.open) return;
   VIEW.open = true; VIEW.w = w; running = false; Object.keys(keys).forEach(k => keys[k] = false);
   $('vCat').textContent = w.category || ''; $('vTitle').textContent = w.title;
-  $('vMeta').textContent = [w.year, w.role].filter(Boolean).join(' · '); $('vDesc').textContent = w.desc || '';
-  vThumbs.textContent = '';
-  w.pages.forEach((src, i) => {
-    const b = document.createElement('button'); b.setAttribute('aria-label', (i + 1) + '쪽');
-    const im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = src; b.appendChild(im);
-    b.addEventListener('click', () => vShow(i)); vThumbs.appendChild(b);
+  $('vSub').textContent = w.subtitle || '';                           // 대괄호는 CSS가 붙인다
+  $('vMeta').textContent = [w.year, w.place].filter(Boolean).join(' · '); $('vDesc').textContent = w.desc || '';
+  vTrack.textContent = '';
+  w.pages.forEach((src, i) => {                                       // 페이지마다 칸 하나(이미지는 가까운 장만 vShow가 불러온다)
+    const b = document.createElement('button'); b.className = 'v-slide'; b.setAttribute('aria-label', (i + 1) + '쪽');
+    const im = document.createElement('img'); im.alt = ''; im.className = 'ld'; im.onload = () => im.classList.remove('ld'); b.appendChild(im);
+    b.addEventListener('click', () => { if (i === VIEW.i) zOpen(); else vShow(i); });   // 가운데 = 확대, 양옆 = 그 장으로
+    vTrack.appendChild(b);
   });
-  vEl.hidden = false; vShow(VIEW.last[id] || 0);
+  vEl.hidden = false; vTrack.style.transition = 'none'; vLayout(); vShow(VIEW.last[id] || 0);
+  requestAnimationFrame(() => { vLayout(); vShow(VIEW.i); requestAnimationFrame(() => vTrack.style.transition = ''); });   // 첫 장은 미끄러지지 않고 바로
   requestAnimationFrame(() => vEl.classList.add('show')); $('vClose').focus();
 }
 function closeWork() {
@@ -3302,17 +3317,32 @@ function closeWork() {
 }
 function vShow(i) {
   const p = VIEW.w.pages; i = clamp(i, 0, p.length - 1); VIEW.i = i;
-  if (vImg.getAttribute('src') !== p[i]) { vImg.classList.add('ld'); vImg.onload = () => vImg.classList.remove('ld'); vImg.src = p[i]; }
-  vImg.alt = VIEW.w.title + ' ' + (i + 1) + '쪽';
-  $('vCount').textContent = (i + 1) + ' / ' + p.length;
+  [...vTrack.children].forEach((b, k) => {
+    b.classList.toggle('cur', k === i);
+    const im = b.firstChild;
+    if (Math.abs(k - i) <= 2 && !im.getAttribute('src')) im.src = p[k];   // 지금 장과 앞뒤 두 장까지만 받는다
+    im.alt = k === i ? VIEW.w.title + ' ' + (i + 1) + '쪽' : '';
+  });
+  vTrack.style.transform = 'translateX(' + (VIEW.cx - VIEW.sw / 2 - i * (VIEW.sw + VIEW.gap)) + 'px)';
   $('vPrev').disabled = i === 0; $('vNext').disabled = i === p.length - 1;
-  [...vThumbs.children].forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
-  [i - 1, i + 1].forEach(k => { if (p[k]) new Image().src = p[k]; });   // 앞뒤 한 장 미리 받기
 }
+// 칸 크기: 남은 높이에 맞추되 가로는 화면의 60%까지(양옆 장이 보이게). 칸은 가로로 나란히, 줄 전체를 옮겨 지금 장을 가운데에.
+function vLayout() {
+  if (!VIEW.open) return;
+  const W = vStage.clientWidth, Hs = vStage.clientHeight;
+  const sw = Math.min(Hs * V_ASPECT, W * 0.6), sh = sw / V_ASPECT;
+  VIEW.sw = sw; VIEW.gap = sw * V_GAP; VIEW.cx = W / 2;
+  [...vTrack.children].forEach((b, k) => { b.style.left = k * (sw + VIEW.gap) + 'px'; b.style.top = (Hs - sh) / 2 + 'px'; b.style.width = sw + 'px'; b.style.height = sh + 'px'; });
+}
+window.addEventListener('resize', () => { if (!VIEW.open) return; vTrack.style.transition = 'none'; vLayout(); vShow(VIEW.i); requestAnimationFrame(() => vTrack.style.transition = ''); });
 function viewerKey(e) {
   const c = e.code;
   if (c === 'Escape') closeWork();
-  else if (!vZoom.hidden) return;
+  else if (!vZoom.hidden) {                                            // 확대 보기에서도 ←/→(A/D)로 넘기기
+    if (c === 'ArrowLeft' || c === 'KeyA') zGo(-1);
+    else if (c === 'ArrowRight' || c === 'KeyD') zGo(1);
+    else return;
+  }
   else if (c === 'ArrowLeft' || c === 'KeyA') vShow(VIEW.i - 1);
   else if (c === 'ArrowRight' || c === 'KeyD') vShow(VIEW.i + 1);
   else if (c === 'Home') vShow(0);
@@ -3324,28 +3354,79 @@ function viewerKey(e) {
 $('vClose').addEventListener('click', closeWork);
 $('vPrev').addEventListener('click', () => vShow(VIEW.i - 1));
 $('vNext').addEventListener('click', () => vShow(VIEW.i + 1));
-vEl.addEventListener('click', e => { if (e.target === vEl || e.target === $('vStage')) closeWork(); });   // 바깥(빈 곳) 누르면 닫기
+vEl.addEventListener('click', e => { if (e.target === vEl || e.target === vStage || e.target === vTrack) closeWork(); });   // 바깥(빈 곳) 누르면 닫기
 $('vStage').addEventListener('wheel', e => {                           // 휠로 넘기기(0.35초에 한 장)
   e.preventDefault(); const t = performance.now(); if (t - VIEW.wheelT < 350 || Math.abs(e.deltaY) < 4) return;
   VIEW.wheelT = t; vShow(VIEW.i + (e.deltaY > 0 ? 1 : -1));
 }, { passive: false });
-// 전체화면 보기: 이미지를 누르면 화면에 딱 맞게 전체가 보인다. 휠로 확대(최대 4배, 마우스 자리 기준), 확대 중엔 끌어서 이동.
-// 끌지 않고 누르면 닫힘. Z = { s: 배율, x·y: 이미지 왼쪽 위 화면 위치, w·h: 화면에 맞춘 크기 }
-const Z = { s: 1, x: 0, y: 0, w: 0, h: 0 };
-function zApply() { vZoomImg.style.transform = 'translate(' + Z.x + 'px,' + Z.y + 'px) scale(' + Z.s + ')'; vZoom.classList.toggle('big', Z.s > 1.001); }
-function zFit() {
-  const W = window.innerWidth, Hh = window.innerHeight, nw = vZoomImg.naturalWidth || 1920, nh = vZoomImg.naturalHeight || 1200;
-  const k = Math.min(W / nw, Hh / nh) * 0.96;                         // 화면에 맞추고 가장자리 약간 띄움
-  Z.w = nw * k; Z.h = nh * k; Z.s = 1; Z.x = (W - Z.w) / 2; Z.y = (Hh - Z.h) / 2;
-  vZoomImg.style.width = Z.w + 'px'; vZoomImg.style.height = Z.h + 'px'; zApply();
+// 전체화면 보기: 가운데 페이지를 누르면 열린다. 뷰어처럼 모든 페이지가 가로로 나란한 줄(#vzTrack)이고, 가운데 = 지금 장, 양옆 = 앞뒤 장(흐릿하게).
+// 넘기면 줄 전체가 미끄러진다. 휠로 지금 장만 확대(최대 4배, 마우스 자리 기준) → 양옆은 숨김, 확대 중엔 끌어서 이동, 끌지 않고 누르면 닫힘.
+// Z = { s: 배율, x·y: 지금 장 왼쪽 위 화면 위치, w·h: 화면에 맞춘 칸 크기, cx: 가운데 칸 왼쪽, gap: 칸 사이 }
+const Z = { s: 1, x: 0, y: 0, w: 0, h: 0, cx: 0, y0: 0, gap: 0 }, vzTrack = $('vzTrack');
+const zCur = () => vzTrack.children[VIEW.i];
+function zApply() {
+  const el = zCur(); if (el) el.style.transform = 'translate(' + (Z.x - Z.cx) + 'px,' + (Z.y - Z.y0) + 'px) scale(' + Z.s + ')';
+  vZoom.classList.toggle('big', Z.s > 1.001);
+}
+function zFit() {                                                      // 높이 94%에 맞추되 가로는 76%까지(양옆 앞뒤 장이 보이게), 칸 비율은 뷰어와 같음
+  const W = window.innerWidth, Hh = window.innerHeight;
+  Z.w = Math.min(W * 0.76, Hh * 0.94 * V_ASPECT); Z.h = Z.w / V_ASPECT; Z.gap = Z.w * V_GAP;
+  Z.cx = (W - Z.w) / 2; Z.y0 = (Hh - Z.h) / 2; Z.s = 1; Z.x = Z.cx; Z.y = Z.y0;
+  [...vzTrack.children].forEach((el, k) => {
+    el.style.left = k * (Z.w + Z.gap) + 'px'; el.style.top = Z.y0 + 'px'; el.style.width = Z.w + 'px'; el.style.height = Z.h + 'px'; el.style.transform = '';
+  });
+  vzTrack.style.transform = 'translateX(' + (Z.cx - VIEW.i * (Z.w + Z.gap)) + 'px)';
+  zApply();
 }
 function zClamp() {                                                    // 확대한 이미지가 화면 밖으로 너무 빠지지 않게
   const W = window.innerWidth, Hh = window.innerHeight, w = Z.w * Z.s, h = Z.h * Z.s;
   Z.x = w <= W ? (W - w) / 2 : clamp(Z.x, W - w, 0); Z.y = h <= Hh ? (Hh - h) / 2 : clamp(Z.y, Hh - h, 0);
 }
-vImg.addEventListener('click', () => {
-  vZoomImg.src = vImg.src; vZoom.hidden = false;
-  if (vZoomImg.complete && vZoomImg.naturalWidth) zFit(); else vZoomImg.onload = zFit;
+function zBuild() {                                                    // 작업이 바뀌면 칸을 새로 만든다
+  if (vzTrack.dataset.w === VIEW.w.id) return;
+  vzTrack.dataset.w = VIEW.w.id; vzTrack.textContent = '';
+  VIEW.w.pages.forEach((src, k) => {
+    const im = document.createElement('img'); im.className = 'vz-page'; im.alt = '';
+    im.addEventListener('pointerdown', e => { if (k !== VIEW.i) e.stopPropagation(); });   // 양옆 장: 닫히거나 끌리지 않고 그 장으로
+    im.addEventListener('pointerup', e => { if (k !== VIEW.i) e.stopPropagation(); });
+    im.addEventListener('click', e => { if (k !== VIEW.i) { e.stopPropagation(); zGo(k - VIEW.i); } });
+    vzTrack.appendChild(im);
+  });
+}
+// 확대 보기 안에서도 양옆 버튼·←/→(A/D)·양옆 장으로 넘긴다: 뒤의 보통 뷰어도 같이 넘어간다.
+function zGo(d) {
+  const i = clamp(VIEW.i + d, 0, VIEW.w.pages.length - 1); if (i === VIEW.i) return;
+  const old = zCur(); vShow(i);
+  if (old) old.style.transform = '';                                   // 앞 장은 확대를 풀고 줄과 함께 옆으로
+  zOpen(true);
+}
+// 확대용 큰 이미지(works.json full)가 있으면 지금 장은 다 받은 뒤 큰 이미지로 바꿔 끼운다(크기·확대 상태 그대로). 양옆은 보통 이미지.
+function zOpen(slide) {
+  zBuild();
+  const p = VIEW.w.pages, f = VIEW.w.full, at = VIEW.i, wasHidden = vZoom.hidden;
+  $('vzPrev').disabled = at === 0; $('vzNext').disabled = at === p.length - 1;
+  [...vzTrack.children].forEach((el, k) => {
+    el.classList.toggle('cur', k === at);
+    if (Math.abs(k - at) <= 2 && !el.getAttribute('src')) el.src = p[k];   // 지금 장과 앞뒤 두 장까지만 받는다
+  });
+  vZoom.hidden = false;
+  if (slide !== true || wasHidden) { vzTrack.style.transition = 'none'; zFit(); vzTrack.offsetWidth; vzTrack.style.transition = ''; }
+  else {                                                               // 넘길 때: 배율은 1로, 줄만 미끄러진다
+    Z.s = 1; Z.x = Z.cx; Z.y = Z.y0; zApply();
+    vzTrack.style.transform = 'translateX(' + (Z.cx - at * (Z.w + Z.gap)) + 'px)';
+  }
+  [at - 1, at + 1].forEach(k => { if (f && f[k]) new Image().src = f[k]; });   // 앞뒤 장의 큰 이미지도 미리 받기
+  const big = f && f[at], el = zCur();
+  if (!big || el.dataset.big) return;
+  const im = new Image();
+  im.onload = () => { el.src = big; el.dataset.big = 1; };
+  im.src = big;
+}
+['vzPrev', 'vzNext'].forEach((id, k) => {                              // 버튼을 눌러도 확대 보기가 닫히거나 끌리지 않게
+  const b = $(id);
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  b.addEventListener('pointerup', e => e.stopPropagation());
+  b.addEventListener('click', e => { e.stopPropagation(); zGo(k ? 1 : -1); });
 });
 vZoom.addEventListener('wheel', e => {
   e.preventDefault();
@@ -3671,7 +3752,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 if (EDIT_ALLOWED) editEnter();
-window.__snow = { P, HEAD, INTRO, SHOTS, tune, keys, H, respawn, setRunning, cam, renderer, JIB_LINES, PX, RIDE, RIDES, startRide, rideGo, OBJS, EDIT, worldData };
+window.__snow = { P, HEAD, INTRO, SHOTS, tune, keys, H, respawn, setRunning, cam, renderer, JIB_LINES, PX, RIDE, RIDES, startRide, rideGo, OBJS, EDIT, worldData, openWork };
 })();
 </script>
 </body><!-- Live Server는 이 태그 앞에 새로고침 스크립트를 넣는다. 없으면 첫 svg 아이콘 안에 넣어 화면이 깨진다 -->

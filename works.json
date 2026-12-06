@@ -10,12 +10,16 @@
   },
   {
     "id": "udmc",
-    "title": "UDMC",
+    "title": "U.D.M.C",
+    "subtitle": "URBAN DRONE MOBILITY CENTER",
     "category": "분야 입력",
     "year": 2026,
+    "place": "서울특별시 용산구 한강로 3가 40-1006",
     "role": "역할 입력",
-    "desc": "드론 오브젝트에 연결된 자리 표시 작업입니다. 실제 작업 이미지와 설명이 오면 이 자리를 바꿉니다.",
-    "pages": ["works/test/01.svg", "works/test/02.svg", "works/test/03.svg", "works/test/04.svg", "works/test/05.svg", "works/test/06.svg", "works/test/07.svg", "works/test/08.svg"]
+    "desc": "대도시의 교통 수요와 인프라 공급의 구조적 불균형은 만성적인 교통 체증과 물류 비용 증가, 환경오염을 초래한다. Urban Drone Mobility Center는 이러한 도시 교통 문제를 해결하기 위해 드론과 UAM 기술을 물류, 재난·보안, 이동 분야에 통합 적용한다. 물류 분야에서는 교통 체증을 우회한 라스트 마일 배송과 긴급 물품 수송을 통해 물류 효율성을 높인다. 재난·보안 분야에서는 실시간 현장 모니터링과 통신 지원을 통해 신속한 재난 대응 및 구조 활동을 지원한다. 이동 분야에서는 UAM 서비스를 통해 도심 이동 시간을 단축하고, 버티포트 운영과 통합 관제를 중심으로 미래 도시 교통의 새로운 거점을 제안한다.",
+    "pages": ["works/udmc/01.jpg", "works/udmc/02.jpg", "works/udmc/03.jpg", "works/udmc/04.jpg", "works/udmc/05.jpg", "works/udmc/06.jpg", "works/udmc/07.jpg", "works/udmc/08.jpg", "works/udmc/09.jpg", "works/udmc/10.jpg", "works/udmc/11.jpg"],
+    "full": ["works/udmc/full/01.jpg", "works/udmc/full/02.jpg", "works/udmc/full/03.jpg", "works/udmc/full/04.jpg", "works/udmc/full/05.jpg", "works/udmc/full/06.jpg", "works/udmc/full/07.jpg", "works/udmc/full/08.jpg", "works/udmc/full/09.jpg", "works/udmc/full/10.jpg", "works/udmc/full/11.jpg"],
+    "thumbs": ["works/udmc/thumb/01.jpg", "works/udmc/thumb/02.jpg", "works/udmc/thumb/03.jpg", "works/udmc/thumb/04.jpg", "works/udmc/thumb/05.jpg", "works/udmc/thumb/06.jpg", "works/udmc/thumb/07.jpg", "works/udmc/thumb/08.jpg", "works/udmc/thumb/09.jpg", "works/udmc/thumb/10.jpg", "works/udmc/thumb/11.jpg"]
   },
   {
     "id": "resence",
