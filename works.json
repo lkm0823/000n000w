@@ -79,10 +79,14 @@
   {
     "id": "rickowens",
     "title": "RICK OWENS",
+    "subtitle": "FLAGSHIP STORE",
     "category": "분야 입력",
-    "year": 2026,
+    "year": 2021,
+    "place": "서울특별시 마포구 서교동",
     "role": "역할 입력",
-    "desc": "RICK OWENS 오브젝트에 연결된 자리 표시 작업입니다. 실제 작업 이미지와 설명이 오면 이 자리를 바꿉니다.",
-    "pages": ["works/test/01.svg", "works/test/02.svg", "works/test/03.svg", "works/test/04.svg", "works/test/05.svg", "works/test/06.svg", "works/test/07.svg", "works/test/08.svg"]
+    "desc": "이 프로젝트는 릭오웬스의 디자인 철학인 ‘끝없이 도전하고 한계를 넘어선다’에서 출발한다. 릭오웬스는 블랙을 기반으로 한 해체주의적이고 아방가르드한 스타일로 독창적이고 실험적인 패션을 추구한다. 의류를 넘어 가구 컬렉션까지 선보이며 끊임없이 새로운 영역에 도전해 온 브랜드이다. 그러나 이런 개성 때문에 릭오웬스는 대중에게 낯설고, 주로 마니아층에게만 알려져 있다. 본 프로젝트는 여러 브랜드의 플래그십 스토어가 모인 홍대 일대에 매장을 열어, 브랜드를 낯설어하던 사람들에게는 릭오웬스를 더 가까이 소개하고 마니아층에게는 그만의 무드를 더 깊이 전달하고자 한다.\n한 벌의 옷은 디자인, 패턴, 재단, 봉제의 과정을 거쳐 하나의 작품으로 탄생한다. 본 프로젝트는 실험적이고 도전적인 릭오웬스의 정체성을 ‘연구소’로 해석하여 ‘연구소 속의 탄생’이라는 컨셉을 제안한다. 연구소의 차가운 색감과 릭오웬스의 어두운 분위기를 더하고, 현미경의 형태를 평면 구성으로 발전시켜 옷이 탄생하는 과정을 경험할 수 있는 실험실 같은 공간을 만들었다.",
+    "pages": ["works/rickowens/01.jpg", "works/rickowens/02.jpg", "works/rickowens/03.jpg", "works/rickowens/04.jpg", "works/rickowens/05.jpg", "works/rickowens/06.jpg", "works/rickowens/07.jpg"],
+    "full": ["works/rickowens/full/01.jpg", "works/rickowens/full/02.jpg", "works/rickowens/full/03.jpg", "works/rickowens/full/04.jpg", "works/rickowens/full/05.jpg", "works/rickowens/full/06.jpg", "works/rickowens/full/07.jpg"],
+    "thumbs": ["works/rickowens/thumb/01.jpg", "works/rickowens/thumb/02.jpg", "works/rickowens/thumb/03.jpg", "works/rickowens/thumb/04.jpg", "works/rickowens/thumb/05.jpg", "works/rickowens/thumb/06.jpg", "works/rickowens/thumb/07.jpg"]
   }
 ]
