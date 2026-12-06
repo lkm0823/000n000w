@@ -66,11 +66,15 @@
   {
     "id": "northface",
     "title": "THE NORTH FACE",
+    "subtitle": "FLAGSHIP STORE",
     "category": "분야 입력",
-    "year": 2026,
+    "year": 2024,
+    "place": "서울특별시 종로구 세종대로 152",
     "role": "역할 입력",
-    "desc": "THE NORTH FACE 오브젝트에 연결된 자리 표시 작업입니다. 실제 작업 이미지와 설명이 오면 이 자리를 바꿉니다.",
-    "pages": ["works/test/01.svg", "works/test/02.svg", "works/test/03.svg", "works/test/04.svg", "works/test/05.svg", "works/test/06.svg", "works/test/07.svg", "works/test/08.svg"]
+    "desc": "이 프로젝트는 노스페이스의 ‘NEVER STOP EXPLORING’ 정신을 도심 한가운데로 옮겨 오는 시도이다. 대상지인 광화문 세종대로 일대에는 매일 수많은 직장인이 오간다. 반복되는 일상에 지친 현대인에게 탐험은 먼 이야기처럼 느껴진다. 하지만 탐험은 거창한 정복이 아니다. 넘어지고 버티며 다시 한 걸음을 내딛는 과정 그 자체이다. 이에 본 프로젝트는 탐험이 시작되고 잠시 숨을 고르는 곳, 도심 속 베이스캠프를 제안한다.\n우리를 끌어당기는 중력은 실패를, 서로를 밀어내는 척력은 갈등을 상징한다. 그 사이에서 끝까지 버티는 힘과 에너지가 공간을 지탱하는 기둥이 된다. 버팀이 반복되며 남긴 발자국은 쌓이고 겹치면서 결국 성장의 형상으로 이어진다. 이를 반복의 움직임을 통한 성장이라는 컨셉으로 정리하고, 1층에서 지하 2층으로 내려가는 탐험의 여정과 세 개 층을 관통하는 스테이지로 공간 전체에 풀어냈다.",
+    "pages": ["works/northface/01.jpg", "works/northface/02.jpg", "works/northface/03.jpg", "works/northface/04.jpg", "works/northface/05.jpg", "works/northface/06.jpg", "works/northface/07.jpg", "works/northface/08.jpg", "works/northface/09.jpg"],
+    "full": ["works/northface/full/01.jpg", "works/northface/full/02.jpg", "works/northface/full/03.jpg", "works/northface/full/04.jpg", "works/northface/full/05.jpg", "works/northface/full/06.jpg", "works/northface/full/07.jpg", "works/northface/full/08.jpg", "works/northface/full/09.jpg"],
+    "thumbs": ["works/northface/thumb/01.jpg", "works/northface/thumb/02.jpg", "works/northface/thumb/03.jpg", "works/northface/thumb/04.jpg", "works/northface/thumb/05.jpg", "works/northface/thumb/06.jpg", "works/northface/thumb/07.jpg", "works/northface/thumb/08.jpg", "works/northface/thumb/09.jpg"]
   },
   {
     "id": "rickowens",
