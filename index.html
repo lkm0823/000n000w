@@ -100,7 +100,8 @@
   .coll-card { flex: 0 0 calc((100% - 3 * clamp(10px, 1vw, 16px)) / 4); display: flex; flex-direction: column; padding: 0 0 12px; background: #fff; border: 1px solid var(--line); cursor: default; font: inherit; color: inherit; transition: border-color .15s, box-shadow .15s; }
   .coll-card img, .coll-card canvas { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
   .coll-card span { margin-top: 2px; padding: 0 10px; font: 700 clamp(13px, .83vw, 16px)/1.2 var(--font-ui); letter-spacing: -.05em; color: var(--accent); text-align: center; }
-  .coll-card.lost span { color: #c9c9c9; }
+  .coll-card .q { display: grid; place-items: center; width: 100%; aspect-ratio: 1; font: 800 clamp(56px, 4.6vw, 88px)/1 var(--font-ui); color: var(--accent); opacity: .85; }
+  .coll-desc { margin: calc(clamp(14px, 1.2vw, 22px) * -.5) 0 clamp(14px, 1.2vw, 22px); font: 500 clamp(12.5px, .78vw, 15px)/1.5 var(--font-ui); letter-spacing: -.03em; color: #434343; word-break: keep-all; }
   .coll-card.found { cursor: pointer; }
   .coll-card.found:hover { border-color: var(--accent); box-shadow: 0 8px 24px rgba(255,89,0,.14); }
   .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 10px; }
@@ -304,6 +305,7 @@
   <div class="coll" id="coll" role="dialog" aria-modal="true" aria-labelledby="collT" hidden>
     <header><h2 id="collT">OBJECT</h2><span class="n" id="collN"></span>
       <button class="ico" id="collClose" aria-label="닫기 (Esc)" title="닫기 (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
+    <p class="coll-desc">슬로프 곳곳에 숨어 있는 오브젝트 7개를 찾아보세요. 오브젝트 앞에서 Enter를 누르면 이곳에 모이고, 모은 오브젝트를 누르면 작업을 다시 볼 수 있어요.</p>
     <div class="coll-grid" id="collGrid"></div>
   </div>
   <div class="corner">
@@ -3510,13 +3512,14 @@ function collRender() {
   let n = 0;
   list.forEach(w => {
     const o = OBJS.find(x => x.def.work === w.id), got = COLL.found.has(w.id); if (got) n++;
-    if (o && o.root && !COLL.img[w.id]) COLL.img[w.id] = collBake(o);
+    if (got && o && o.root && !COLL.img[w.id]) COLL.img[w.id] = collBake(o);
     const im = COLL.img[w.id];
     const b = document.createElement('button'); b.className = 'coll-card ' + (got ? 'found' : 'lost');
     let img;
     if (got && im && o) { img = document.createElement('canvas'); COLL.live.push({ o, cv: img, im }); }   // 수집한 것: 매 프레임 실제 모델을 찍어 움직임 그대로
-    else { img = document.createElement('img'); img.alt = ''; if (im) img.src = got ? im.color : im.line; }
-    const t = document.createElement('span'); t.textContent = got ? w.title : '???';
+    else if (got) { img = document.createElement('img'); img.alt = ''; if (im) img.src = im.color; }
+    else { img = document.createElement('div'); img.className = 'q'; img.textContent = '?'; }   // 아직 못 만난 것: 가운데 물음표만
+    const t = document.createElement('span'); t.textContent = got ? w.title : ' ';   // 빈 칸도 줄 높이는 유지
     b.append(img, t);
     b.setAttribute('aria-label', got ? w.title + ' 보기' : '아직 찾지 못한 오브젝트');
     if (got) b.addEventListener('click', () => { setColl(false); VIEW.fromColl = true; openWork(w.id); });
@@ -3554,7 +3557,7 @@ function collLive() {
   }
   renderer.setViewport(collVP); renderer.setScissor(collSC); renderer.setScissorTest(st); renderer.setClearColor(collCC, ca);
 }
-const collCam = new THREE.PerspectiveCamera(26, 1, 0.01, 500), collMask = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const collCam = new THREE.PerspectiveCamera(26, 1, 0.01, 500);
 let collRT = null, collScene = null;
 function collBake(o) {
   const S = 512;
@@ -3589,16 +3592,9 @@ function collBake(o) {
     g.putImageData(id, 0, 0); return cv;
   };
   const color = shot();
-  collScene.overrideMaterial = collMask; const mask = shot(); collScene.overrideMaterial = null;
   renderer.setRenderTarget(prev); renderer.setClearColor(pc, pa);
   collScene.remove(c);
-  // 주황 테두리: 실루엣을 둘레로 조금씩 밀어 찍어 두껍게 → 주황으로 칠하고 → 원래 실루엣을 파낸다
-  const line = document.createElement('canvas'); line.width = line.height = S;
-  const g = line.getContext('2d'), r = 4;
-  for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; g.drawImage(mask, Math.cos(a) * r, Math.sin(a) * r); }
-  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ff5900'; g.fillRect(0, 0, S, S);
-  g.globalCompositeOperation = 'destination-out'; g.drawImage(mask, 0, 0);
-  return { color: color.toDataURL('image/png'), line: line.toDataURL('image/png'), c: sp.center.clone(), dir: dir.clone(), d: sp.radius / Math.sin(THREE.MathUtils.degToRad(collCam.fov / 2)) * 1.12 };   // c·dir·d: 움직이는 카드용 카메라(모델 원점 기준)
+  return { color: color.toDataURL('image/png'), c: sp.center.clone(), dir: dir.clone(), d: sp.radius / Math.sin(THREE.MathUtils.degToRad(collCam.fov / 2)) * 1.12 };   // c·dir·d: 움직이는 카드용 카메라(모델 원점 기준)
 }
 
 function updateModels(dt) {
